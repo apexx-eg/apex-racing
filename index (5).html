@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#05070c" />
+<meta name="description" content="APEX RACING - a 3D browser racing game by APEX GAMES." />
+<title>APEX RACING</title>
+<link rel="icon" href="logo.png" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<!-- ============================ INTRO ============================ -->
+<div id="intro" class="screen intro">
+  <video id="introVideo" src="intro.mp4" muted playsinline preload="auto" autoplay></video>
+  <button id="skipIntro" class="ghost-btn skip">SKIP</button>
+</div>
+
+<!-- ============================ MENU ============================= -->
+<div id="menu" class="screen menu hidden">
+  <div class="menu-inner">
+    <img id="menuLogo" class="menu-logo" src="logo.png" alt="APEX GAMES" />
+    <h1 class="title">APEX<span>RACING</span></h1>
+    <p class="tagline">CIRCUIT TEST &middot; PHASE 1</p>
+
+    <div class="best-line">
+      <span class="label">BEST LAP</span>
+      <span id="bestLapMenu" class="value">--:--.---</span>
+    </div>
+
+    <button id="startBtn" class="primary-btn">START RACE</button>
+
+    <div class="controls">
+      <div><b>W / &uarr;</b> throttle</div>
+      <div><b>S / &darr;</b> brake &amp; reverse</div>
+      <div><b>A D / &larr; &rarr;</b> steer</div>
+      <div><b>SPACE</b> handbrake</div>
+      <div><b>C</b> camera</div>
+      <div><b>R</b> respawn</div>
+    </div>
+    <p class="touch-hint">On a phone, use the on-screen pedals and arrows.</p>
+    <p class="footer">APEX GAMES &middot; 3 LAPS &middot; BEST LAP SAVED ON THIS DEVICE</p>
+  </div>
+</div>
+
+<!-- ============================= HUD ============================= -->
+<div id="hud" class="hud hidden">
+  <div class="hud-top-left">
+    <div class="panel lap-panel">
+      <div class="row"><span class="k">LAP</span><span id="lapNum" class="v">1/3</span></div>
+      <div class="row big"><span class="k">TIME</span><span id="lapTime" class="v mono">0:00.000</span></div>
+      <div class="row"><span class="k">BEST</span><span id="bestTime" class="v mono">--:--.---</span></div>
+      <div class="row"><span class="k">LAST</span><span id="lastTime" class="v mono">--:--.---</span></div>
+    </div>
+  </div>
+
+  <div class="hud-top-right">
+    <button id="camBtn" class="icon-btn" title="Camera">CAM</button>
+    <button id="muteBtn" class="icon-btn" title="Sound">SOUND ON</button>
+  </div>
+
+  <div id="lapFlash" class="lap-flash"></div>
+  <div id="camLabel" class="cam-label"></div>
+
+  <div class="hud-bottom-left">
+    <div class="speed-cluster">
+      <div class="speed"><span id="speed">0</span><small>KM/H</small></div>
+      <div class="gear-box">
+        <span class="gear-label">GEAR</span>
+        <span id="gear" class="gear">1</span>
+      </div>
+      <div class="rpm-bar"><div id="rpmFill" class="rpm-fill"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================== COUNTDOWN ========================= -->
+<div id="countdown" class="countdown hidden">3</div>
+
+<!-- ============================ RESULTS ========================== -->
+<div id="results" class="screen results hidden">
+  <div class="card">
+    <h2>RACE COMPLETE</h2>
+    <div id="resLaps" class="lap-list"></div>
+    <div class="res-totals">
+      <div><span class="k">BEST LAP</span><span id="resBest" class="v mono">--:--.---</span></div>
+      <div><span class="k">TOTAL</span><span id="resTotal" class="v mono">--:--.---</span></div>
+    </div>
+    <div class="btn-row">
+      <button id="restartBtn" class="primary-btn">RACE AGAIN</button>
+      <button id="menuBtn" class="ghost-btn">MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================= PAUSE =========================== -->
+<div id="pause" class="screen pause hidden">
+  <div class="card small">
+    <h2>PAUSED</h2>
+    <button id="resumeBtn" class="primary-btn">RESUME</button>
+    <p class="hint">P or ESC to resume</p>
+  </div>
+</div>
+
+<!-- ============================= TOUCH =========================== -->
+<div id="touch" class="touch-ui">
+  <div class="touch-left">
+    <button id="btnLeft" class="pad">&#9664;</button>
+    <button id="btnRight" class="pad">&#9654;</button>
+  </div>
+  <div class="touch-right">
+    <button id="btnHand" class="pad small-pad">HB</button>
+    <button id="btnBrake" class="pad brake">BRAKE</button>
+    <button id="btnThrottle" class="pad gas">GAS</button>
+  </div>
+</div>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>
