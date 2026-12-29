@@ -1,4 +1,4 @@
-// APEX RACING - track geometry (pure math, no DOM)
+// DUSTLINE - track geometry (pure math, no DOM)
 import * as THREE from './three.module.min.js';
 
 export const ROAD_WIDTH = 13.0;      // asphalt width in metres
