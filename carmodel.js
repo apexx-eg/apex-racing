@@ -1,4 +1,5 @@
-// DUSTLINE - modelled cars: lofted body surfaces, real wheels, lights.
+// DUSTLINE - modelled cars. The Supra body is a mesh generated from the owner's photo.
+import { SUPRA_MESH } from './carmesh-supra.js';
 // Authored space: +X forward, +Y up, +Z right. The caller rotates the group.
 import * as THREE from './three.module.min.js';
 
@@ -315,7 +316,7 @@ function lerpTable(table, x, idx) {
 }
 const bodyTopAt = (t, x) => lerpTable(t, x, 2);
 
-function buildSupra(spec) {
+function buildSupraLoft(spec) {
   const M = materials(spec);
   const root = new THREE.Group();
   const tilt = new THREE.Group();
@@ -509,6 +510,51 @@ function buildSupra(spec) {
   }
 
   // ---- wheels
+  const wheels = [];
+  const offsets = [
+    { x: S.wheel.x, z: S.wheel.z, front: true }, { x: S.wheel.x, z: -S.wheel.z, front: true },
+    { x: -S.wheel.x, z: S.wheel.z, front: false }, { x: -S.wheel.x, z: -S.wheel.z, front: false },
+  ];
+  for (const o of offsets) {
+    const wl = makeWheel(S.wheel.r, S.wheel.w, M);
+    wl.pivot.position.set(o.x, S.wheel.r, o.z);
+    if (o.z < 0) wl.spin.rotation.y = Math.PI;
+    body.add(wl.pivot);
+    wheels.push({ ...wl, front: o.front });
+  }
+
+  return { root, tilt, body, wheels, tailMat: M.tail, headMat: M.head };
+}
+
+function buildSupra(spec) {
+  const M = materials(spec);
+  const root = new THREE.Group();
+  const tilt = new THREE.Group();
+  const body = new THREE.Group();
+  body.rotation.y = -Math.PI / 2;
+  tilt.add(body);
+  root.add(tilt);
+  const S = SUPRA;
+
+  // ---- body shell: generated from the owner's side photo with TRELLIS.2,
+  //      decimated to 43k triangles with its texture baked in. The baked-in
+  //      wheels were cut out so the game's own wheels sit in the arches.
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(SUPRA_MESH.positions, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(SUPRA_MESH.normals, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(SUPRA_MESH.uvs, 2));
+  geo.setIndex(new THREE.BufferAttribute(SUPRA_MESH.indices, 1));
+  const tex = new THREE.TextureLoader().load('supra-body.png');
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const skin = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    map: tex, roughness: 0.4, metalness: 0.22, side: THREE.DoubleSide,
+  }));
+  skin.castShadow = true;
+  skin.receiveShadow = true;
+  body.add(skin);
+
+  // ---- wheels: the game's own, on the measured axle positions
   const wheels = [];
   const offsets = [
     { x: S.wheel.x, z: S.wheel.z, front: true }, { x: S.wheel.x, z: -S.wheel.z, front: true },
