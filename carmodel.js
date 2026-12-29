@@ -151,6 +151,7 @@ function materials(spec) {
     glass: new THREE.MeshPhysicalMaterial({
       color: 0x060a10, metalness: 0.42, roughness: 0.045,
       transparent: true, opacity: 0.8, clearcoat: 1.0, envMapIntensity: 1.8,
+      polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
     }),
     carbon: new THREE.MeshStandardMaterial({ color: 0x0e1116, roughness: 0.42, metalness: 0.4 }),
     chrome: new THREE.MeshStandardMaterial({ color: 0xc3ccd8, roughness: 0.18, metalness: 1.0 }),
@@ -352,12 +353,12 @@ function buildSupra(spec) {
     glassPanel(secs);
   };
   // windscreen
-  panel(0.26, -0.34, 0.3, Math.PI - 0.3, 1, 5);
+  panel(0.26, -0.34, 0.3, Math.PI - 0.3, 1, 5, 1.022);
   // rear screen
-  panel(-1.08, -1.52, 0.34, Math.PI - 0.34, 1, 4);
+  panel(-1.08, -1.52, 0.34, Math.PI - 0.34, 1, 4, 1.022);
   // side windows
-  panel(0.08, -1.02, 0.02, 0.86, 1, 5);
-  panel(0.08, -1.02, 0.02, 0.86, -1, 5);
+  panel(0.08, -1.02, 0.02, 0.86, 1, 5, 1.018);
+  panel(0.08, -1.02, 0.02, 0.86, -1, 5, 1.018);
 
   // ---- simple cabin interior so the glass reads as a window, not a hole
   const cabinMat = new THREE.MeshStandardMaterial({ color: 0x1a1d23, roughness: 0.75, metalness: 0.2 });
@@ -440,9 +441,9 @@ function buildSupra(spec) {
   }
 
   // ---- tail: ducktail lip, wrap-around bars, rear panel, diffuser, exhausts
-  const lip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 1.4), M.paint);
-  lip.position.set(-2.05, 0.906, 0);
-  lip.rotation.z = 0.2;
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 1.12), M.paint);
+  lip.position.set(-2.06, 0.898, 0);
+  lip.rotation.z = 0.22;
   add(lip);
 
   for (const s of [-1, 1]) {
