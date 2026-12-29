@@ -547,9 +547,11 @@ function buildSupra(spec) {
   const tex = new THREE.TextureLoader().load('supra-body.png');
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  const skin = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    map: tex, roughness: 0.4, metalness: 0.22, side: THREE.DoubleSide,
-  }));
+  const skinMat = new THREE.MeshStandardMaterial({
+    map: tex, roughness: 0.52, metalness: 0.05, side: THREE.DoubleSide,
+  });
+  skinMat.envMapIntensity = 0.3;
+  const skin = new THREE.Mesh(geo, skinMat);
   skin.castShadow = true;
   skin.receiveShadow = true;
   body.add(skin);
