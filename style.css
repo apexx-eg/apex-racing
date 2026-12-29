@@ -226,7 +226,7 @@ body.touch .touch-ui { display: block; }
   .wallet { gap: 14px; }
   .wallet-item .v { font-size: 13px; }
   .car-list {
-    top: auto; bottom: calc(env(safe-area-inset-bottom) + 232px); left: 0; right: 0; transform: none;
+    top: calc(env(safe-area-inset-top) + 54px); bottom: auto; left: 0; right: 0; transform: none;
     width: auto; flex-direction: row; overflow-x: auto; gap: 8px;
     padding: 0 max(14px, env(safe-area-inset-left)); scrollbar-width: none;
   }
