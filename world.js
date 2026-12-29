@@ -1,4 +1,4 @@
-// APEX RACING - world: renderer, sky, lighting, circuit, scenery, post FX
+// DUSTLINE - world: renderer, sky, lighting, circuit, scenery, post FX
 import * as THREE from './three.module.min.js';
 import { createTrack, ROAD_WIDTH, KERB_WIDTH, WALL_OFFSET } from './track.js';
 
@@ -104,7 +104,7 @@ function wallTexture() {
     ctx.fillStyle = '#12161f';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
-    ctx.fillText('APEX RACING', w / 2, h * 0.62);
+    ctx.fillText('DUSTLINE', w / 2, h * 0.62);
     noise(ctx, w, h, 12);
   });
 }
@@ -527,7 +527,7 @@ export class World {
       gantry.add(beam);
 
       const bannerMat = new THREE.MeshStandardMaterial({
-        map: bannerTexture('APEX RACING', 'GRAND PRIX'), roughness: 0.6, metalness: 0.1,
+        map: bannerTexture('DUSTLINE', 'GRAND PRIX'), roughness: 0.6, metalness: 0.1,
         emissive: 0x0a1428, emissiveIntensity: 0.6,
       });
       const banner = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH + 5.0, 1.35), bannerMat);
@@ -559,8 +559,8 @@ export class World {
     // ---- advertising boards along the straights
     {
       const boards = [
-        ['APEX GAMES', '#0b1020', '#4d8bff'],
-        ['APEX RACING', '#c8102e', '#ffffff'],
+        ['ZYRO', '#0b1020', '#4d8bff'],
+        ['DUSTLINE', '#0b1020', '#008cff'],
         ['NITRO FUEL', '#101418', '#f5d33a'],
         ['GRIP TYRES', '#0d2b4a', '#e8f1ff'],
       ];
@@ -790,6 +790,19 @@ export class World {
       this.sky.position.set(focus.x, 0, focus.z);
     }
     this.flash = Math.max(0, this.flash - dt * 2.5);
+  }
+
+  renderCustom(scene, camera, opts = {}) {
+    const u = this.postMat.uniforms;
+    u.blur.value = opts.blur || 0;
+    u.aberration.value = opts.aberration || 0;
+    u.vignette.value = opts.vignette === undefined ? 0.34 : opts.vignette;
+    u.flash.value = opts.flash || 0;
+    u.exposure.value = opts.exposure === undefined ? 1.05 : opts.exposure;
+    this.renderer.setRenderTarget(this.rt);
+    this.renderer.render(scene, camera);
+    this.renderer.setRenderTarget(null);
+    this.renderer.render(this.postScene, this.postCam);
   }
 
   render(speedFactor) {
