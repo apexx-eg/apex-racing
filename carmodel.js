@@ -338,9 +338,16 @@ function buildSupra(spec) {
     body.add(m);
   };
   const cabinAt = (x) => {
-    let best = S.cabin[0];
-    for (const c of S.cabin) if (Math.abs(c[0] - x) < Math.abs(best[0] - x)) best = c;
-    return best;
+    const t = S.cabin;
+    if (x >= t[0][0]) return t[0];
+    for (let i = 0; i < t.length - 1; i++) {
+      const a = t[i], b = t[i + 1];
+      if (x <= a[0] && x >= b[0]) {
+        const k = (a[0] - x) / (a[0] - b[0]);
+        return [x, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+      }
+    }
+    return t[t.length - 1];
   };
   const panel = (x0, x1, a0, a1, sign, steps = 5, out = 1.012) => {
     const secs = [];
@@ -441,9 +448,9 @@ function buildSupra(spec) {
   }
 
   // ---- tail: ducktail lip, wrap-around bars, rear panel, diffuser, exhausts
-  const lip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 1.12), M.paint);
-  lip.position.set(-2.06, 0.898, 0);
-  lip.rotation.z = 0.22;
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.028, 0.94), M.paint);
+  lip.position.set(-2.07, 0.893, 0);
+  lip.rotation.z = 0.2;
   add(lip);
 
   for (const s of [-1, 1]) {
