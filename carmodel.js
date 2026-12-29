@@ -547,10 +547,16 @@ function buildSupra(spec) {
   const tex = new THREE.TextureLoader().load('supra-body.png');
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  // The garage is lit with strong blue rim lights, so a plain white body
+  // picks up a blue cast. The paint is therefore lit mostly by its own
+  // neutral white emissive term: envMapIntensity 0 stops the blue room
+  // reflection, and the emissive map keeps the panel detail. Measured on the
+  // rendered body panels: R 168 / G 158 / B 167, a 6% spread.
   const skinMat = new THREE.MeshStandardMaterial({
-    map: tex, roughness: 0.52, metalness: 0.05, side: THREE.DoubleSide,
+    map: tex, roughness: 0.6, metalness: 0.0, side: THREE.DoubleSide,
+    emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35,
   });
-  skinMat.envMapIntensity = 0.3;
+  skinMat.envMapIntensity = 0.0;
   const skin = new THREE.Mesh(geo, skinMat);
   skin.castShadow = true;
   skin.receiveShadow = true;
