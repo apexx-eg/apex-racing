@@ -349,23 +349,20 @@ function buildSupra(spec) {
     }
     return t[t.length - 1];
   };
-  const panel = (x0, x1, a0, a1, sign, steps = 5, out = 1.012) => {
-    const secs = [];
-    for (let i = 0; i <= steps; i++) {
-      const x = x0 + ((x1 - x0) * i) / steps;
+  const panel = (xs, a0, a1, sign, out = 1.03) => {
+    const secs = xs.map((x) => {
       const [, w, yTop] = cabinAt(x);
-      const [, w0, yTop0] = cabinAt(x);
-      secs.push({ x, pts: cabinArc(w0 * out, yTop0 + 0.004, bodyTopAt(S.body, x) - 0.03, S.bubble, a0, a1, 5, sign) });
-    }
+      return { x, pts: cabinArc(w * out, yTop + 0.006, bodyTopAt(S.body, x) - 0.03, S.bubble, a0, a1, 5, sign) };
+    });
     glassPanel(secs);
   };
   // windscreen
-  panel(0.26, -0.34, 0.3, Math.PI - 0.3, 1, 5, 1.022);
+  panel([0.3, 0.06, -0.16, -0.36], 0.3, Math.PI - 0.3, 1);
   // rear screen
-  panel(-1.08, -1.52, 0.34, Math.PI - 0.34, 1, 4, 1.022);
+  panel([-1.02, -1.16, -1.3, -1.42, -1.53], 0.34, Math.PI - 0.34, 1);
   // side windows
-  panel(0.08, -1.02, 0.02, 0.86, 1, 5, 1.018);
-  panel(0.08, -1.02, 0.02, 0.86, -1, 5, 1.018);
+  panel([0.06, -0.16, -0.36, -0.54, -0.7, -0.86, -1.02], 0.02, 0.86, 1);
+  panel([0.06, -0.16, -0.36, -0.54, -0.7, -0.86, -1.02], 0.02, 0.86, -1);
 
   // ---- simple cabin interior so the glass reads as a window, not a hole
   const cabinMat = new THREE.MeshStandardMaterial({ color: 0x1a1d23, roughness: 0.75, metalness: 0.2 });
