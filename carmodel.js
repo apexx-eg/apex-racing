@@ -160,8 +160,8 @@ function materials(spec) {
     trim: new THREE.MeshStandardMaterial({ color: 0x101318, roughness: 0.45, metalness: 0.45 }),
     trimGloss: new THREE.MeshPhysicalMaterial({ color: 0x0a0d12, roughness: 0.16, metalness: 0.5, clearcoat: 1 }),
     glass: new THREE.MeshPhysicalMaterial({
-      color: 0x060a10, metalness: 0.42, roughness: 0.045,
-      transparent: true, opacity: 0.86, clearcoat: 1.0, envMapIntensity: 1.8,
+      color: 0x04060a, metalness: 0.15, roughness: 0.22,
+      transparent: true, opacity: 0.94, clearcoat: 0.7, envMapIntensity: 0.18,
       polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
     }),
     carbon: new THREE.MeshStandardMaterial({ color: 0x0e1116, roughness: 0.42, metalness: 0.4 }),
@@ -365,8 +365,8 @@ function buildSupra(spec) {
   };
   panel([0.84, 0.72, 0.58, 0.44, 0.3, 0.16], 0.34, Math.PI - 0.34, 1);        // windscreen
   panel([-0.71, -0.9, -1.08, -1.24, -1.38, -1.52, -1.66], 0.4, Math.PI - 0.4, 1); // rear screen
-  panel([0.62, 0.42, 0.18, -0.1, -0.42, -0.74], 0.0, 0.62, 1, 1.035);         // side glass
-  panel([0.62, 0.42, 0.18, -0.1, -0.42, -0.74], 0.0, 0.62, -1, 1.035);
+  panel([0.62, 0.42, 0.18, -0.1, -0.42, -0.74], 0.0, 0.5, 1, 1.03);         // side glass
+  panel([0.62, 0.42, 0.18, -0.1, -0.42, -0.74], 0.0, 0.5, -1, 1.03);
 
   // ---- cabin interior so the glass reads as a window
   const cabinMat = new THREE.MeshStandardMaterial({ color: 0x1a1d23, roughness: 0.75, metalness: 0.2 });
@@ -391,12 +391,12 @@ function buildSupra(spec) {
   // ---- wheel arches: dark well, tight opening, tyre proud of the body
   for (const sx of [S.wheel.x, -S.wheel.x]) {
     for (const sz of [1, -1]) {
-      const well = new THREE.Mesh(new THREE.CircleGeometry(S.wheel.r + 0.012, 22), M.well);
+      const well = new THREE.Mesh(new THREE.CircleGeometry(S.wheel.r + 0.03, 24), M.well);
       well.position.set(sx, S.wheel.r + 0.005, sz * (S.wheel.z - S.wheel.w * 0.5 - 0.02));
       well.rotation.y = sz > 0 ? 0 : Math.PI;
       body.add(well);
       // arch lip: a thin painted arc that follows the opening
-      const lip = new THREE.Mesh(new THREE.TorusGeometry(S.wheel.r + 0.045, 0.024, 5, 16, Math.PI * 0.96), M.paint);
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(S.wheel.r + 0.05, 0.02, 6, 20, Math.PI * 0.98), M.trim);
       lip.position.set(sx, S.wheel.r + 0.005, sz * (lerpTable(S.body, sx, 1) - 0.055));
       lip.rotation.z = Math.PI * 0.02;
       lip.castShadow = true;
