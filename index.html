@@ -3,49 +3,58 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#05070c" />
-<meta name="description" content="APEX RACING - a 3D browser racing game by APEX GAMES." />
-<title>APEX RACING</title>
-<link rel="icon" href="logo.png" />
+<meta name="theme-color" content="#03050a" />
+<meta name="description" content="DUSTLINE - a 3D browser racing game." />
+<title>DUSTLINE</title>
+<link rel="icon" href="dustline-icon.png" />
+<link rel="apple-touch-icon" href="dustline-icon.png" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 <canvas id="scene"></canvas>
 
-<!-- ============================ INTRO ============================ -->
+<!-- ============================= INTRO ============================ -->
 <div id="intro" class="screen intro">
   <video id="introVideo" src="intro.mp4" muted playsinline preload="auto" autoplay></video>
+  <div id="introHint" class="intro-hint">TAP FOR SOUND</div>
   <button id="skipIntro" class="ghost-btn skip">SKIP</button>
 </div>
 
-<!-- ============================ MENU ============================= -->
-<div id="menu" class="screen menu hidden">
-  <div class="menu-inner">
-    <img id="menuLogo" class="menu-logo" src="logo.png" alt="APEX GAMES" />
-    <h1 class="title">APEX<span>RACING</span></h1>
-    <p class="tagline">CIRCUIT TEST &middot; PHASE 1</p>
+<!-- ======================== GARAGE / MENU ========================= -->
+<div id="garage" class="screen garage hidden">
+  <header class="topbar">
+    <img id="brandLogo" class="brand-logo" src="dustline-wordmark.png" alt="DUSTLINE" />
+    <div class="wallet">
+      <div class="wallet-item"><span class="k">CREDITS</span><span id="credits" class="v mono">0</span></div>
+      <div class="wallet-item"><span class="k">BEST LAP</span><span id="garageBest" class="v mono">--:--.---</span></div>
+    </div>
+  </header>
 
-    <div class="best-line">
-      <span class="label">BEST LAP</span>
-      <span id="bestLapMenu" class="value">--:--.---</span>
+  <aside class="car-list" id="carList"></aside>
+
+  <section class="car-panel">
+    <div class="car-head">
+      <div class="car-brand" id="carBrand">TOYOTA</div>
+      <h1 class="car-name" id="carName">SUPRA MK5</h1>
+      <div class="car-tags">
+        <span class="car-class" id="carClass">SPORTS</span>
+        <span class="car-drive" id="carDrive">RWD</span>
+        <span class="car-state" id="carState"></span>
+      </div>
     </div>
 
-    <button id="startBtn" class="primary-btn">START RACE</button>
+    <div class="spec-bars" id="specBars"></div>
+    <div class="spec-numbers" id="specNumbers"></div>
 
-    <div class="controls">
-      <div><b>W / &uarr;</b> throttle</div>
-      <div><b>S / &darr;</b> brake &amp; reverse</div>
-      <div><b>A D / &larr; &rarr;</b> steer</div>
-      <div><b>SPACE</b> handbrake</div>
-      <div><b>C</b> camera</div>
-      <div><b>R</b> respawn</div>
+    <div class="garage-actions">
+      <button id="actionBtn" class="primary-btn">SELECT VEHICLE</button>
+      <button id="garageCamBtn" class="icon-btn" title="Camera">CAM</button>
     </div>
-    <p class="touch-hint">On a phone, use the on-screen pedals and arrows.</p>
-    <p class="footer">APEX GAMES &middot; 3 LAPS &middot; BEST LAP SAVED ON THIS DEVICE</p>
-  </div>
+    <p class="hint">DRAG TO ROTATE &middot; SCROLL OR PINCH TO ZOOM</p>
+  </section>
 </div>
 
-<!-- ============================= HUD ============================= -->
+<!-- ============================== HUD ============================= -->
 <div id="hud" class="hud hidden">
   <div class="hud-top-left">
     <div class="panel lap-panel">
@@ -53,6 +62,7 @@
       <div class="row big"><span class="k">TIME</span><span id="lapTime" class="v mono">0:00.000</span></div>
       <div class="row"><span class="k">BEST</span><span id="bestTime" class="v mono">--:--.---</span></div>
       <div class="row"><span class="k">LAST</span><span id="lastTime" class="v mono">--:--.---</span></div>
+      <div class="row"><span class="k">CAR</span><span id="hudCar" class="v">SUPRA MK5</span></div>
     </div>
   </div>
 
@@ -76,26 +86,28 @@
   </div>
 </div>
 
-<!-- =========================== COUNTDOWN ========================= -->
+<!-- =========================== COUNTDOWN ========================== -->
 <div id="countdown" class="countdown hidden">3</div>
 
-<!-- ============================ RESULTS ========================== -->
+<!-- ============================ RESULTS =========================== -->
 <div id="results" class="screen results hidden">
   <div class="card">
     <h2>RACE COMPLETE</h2>
+    <div class="res-car" id="resCar">SUPRA MK5</div>
     <div id="resLaps" class="lap-list"></div>
     <div class="res-totals">
       <div><span class="k">BEST LAP</span><span id="resBest" class="v mono">--:--.---</span></div>
       <div><span class="k">TOTAL</span><span id="resTotal" class="v mono">--:--.---</span></div>
+      <div><span class="k">CREDITS</span><span id="resCredits" class="v mono">+0</span></div>
     </div>
     <div class="btn-row">
       <button id="restartBtn" class="primary-btn">RACE AGAIN</button>
-      <button id="menuBtn" class="ghost-btn">MENU</button>
+      <button id="menuBtn" class="ghost-btn">GARAGE</button>
     </div>
   </div>
 </div>
 
-<!-- ============================= PAUSE =========================== -->
+<!-- ============================= PAUSE ============================ -->
 <div id="pause" class="screen pause hidden">
   <div class="card small">
     <h2>PAUSED</h2>
@@ -104,7 +116,7 @@
   </div>
 </div>
 
-<!-- ============================= TOUCH =========================== -->
+<!-- ============================= TOUCH ============================ -->
 <div id="touch" class="touch-ui">
   <div class="touch-left">
     <button id="btnLeft" class="pad">&#9664;</button>
