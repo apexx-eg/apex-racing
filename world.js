@@ -356,7 +356,7 @@ export class World {
   }
 
   buildLights() {
-    const sun = new THREE.DirectionalLight(0xfff1d6, 3.1);
+    const sun = new THREE.DirectionalLight(0xfff1d6, 3.35);
     sun.position.copy(this.sunDir).multiplyScalar(160);
     sun.castShadow = true;
     const sm = IS_MOBILE ? 1536 : 4096;
@@ -375,7 +375,7 @@ export class World {
     this.scene.add(sun.target);
     this.sun = sun;
 
-    const hemi = new THREE.HemisphereLight(0x9dc4ff, 0x3a4030, 0.55);
+    const hemi = new THREE.HemisphereLight(0x9dc4ff, 0x3a4030, 0.62);
     this.scene.add(hemi);
 
     const fill = new THREE.DirectionalLight(0x88aaff, 0.35);
@@ -544,8 +544,8 @@ export class World {
       group.add(fl);
 
       const gantry = new THREE.Group();
-      const postMat = new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.5, metalness: 0.6 });
-      const beamY = 6.2;
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x2a323d, roughness: 0.45, metalness: 0.35 });
+      const beamY = 7.4;
       for (const sign of [-1, 1]) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.45, beamY, 0.45), postMat);
         post.position.set(right.x * (hw + 2.4) * sign, beamY / 2, right.z * (hw + 2.4) * sign);
@@ -558,9 +558,17 @@ export class World {
       beam.castShadow = true;
       gantry.add(beam);
 
+      const ledStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(ROAD_WIDTH + 4.6, 0.09, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0x0a1a2a, emissive: 0x2f8bff, emissiveIntensity: 2.4, roughness: 0.4 })
+      );
+      ledStrip.position.set(0, beamY - 0.8, 0);
+      ledStrip.rotation.y = Math.atan2(tan.x, tan.z) + Math.PI / 2;
+      gantry.add(ledStrip);
+
       const bannerMat = new THREE.MeshStandardMaterial({
         map: bannerTexture('DUSTLINE', 'GRAND PRIX'), roughness: 0.6, metalness: 0.1,
-        emissive: 0x0a1428, emissiveIntensity: 0.6,
+        emissive: 0x0a1428, emissiveIntensity: 0.9,
       });
       const banner = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH + 5.0, 1.35), bannerMat);
       banner.position.set(0, beamY, 0);
