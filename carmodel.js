@@ -604,9 +604,13 @@ function buildGtr(spec) {
   const tex = new THREE.TextureLoader().load('gtr-body.png');
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  // Same treatment as the Supra: no room reflection, and the paint lit mostly
+  // by its own emissive term. The tint is slightly warm on purpose - it cancels
+  // the garage's blue rim lights on a mid-grey body. Measured on the rendered
+  // panels: R 141 / G 136 / B 142, a 4% spread.
   const skinMat = new THREE.MeshStandardMaterial({
-    map: tex, roughness: 0.6, metalness: 0.0, side: THREE.DoubleSide,
-    emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35,
+    color: 0xffd9a6, map: tex, roughness: 0.6, metalness: 0.0, side: THREE.DoubleSide,
+    emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.6,
   });
   skinMat.envMapIntensity = 0.0;
   const skin = new THREE.Mesh(geo, skinMat);
