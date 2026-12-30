@@ -17,6 +17,36 @@ function mat(color, rough = 0.75, metal = 0.05, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
 }
 
+
+function grainTexture(size = 128, base = 34, spread = 16) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const x = c.getContext('2d');
+  x.fillStyle = `rgb(${base},${base},${base + 3})`;
+  x.fillRect(0, 0, size, size);
+  const img = x.getImageData(0, 0, size, size);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = (Math.random() - 0.5) * spread;
+    img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+function stitchTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 32;
+  const x = c.getContext('2d');
+  x.fillStyle = '#1a1d23'; x.fillRect(0, 0, 256, 32);
+  x.strokeStyle = '#b03a44'; x.lineWidth = 3; x.setLineDash([7, 5]);
+  x.beginPath(); x.moveTo(0, 16); x.lineTo(256, 16); x.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
 const D = {
   eyeY: 1.15, wheelZ: 0.55, wheelY: 1.0, wheelR: 0.185, wheelTube: 0.015,
   headliner: 1.28, dashTop: 0.95, screenBase: 0.9, cabinHW: 0.725,
@@ -30,7 +60,9 @@ export function buildInterior(spec) {
   g.name = 'interior';
 
   const dashMat = mat(c.dash, 0.78, 0.04);
-  const padMat = mat(0x2b3138, 0.62, 0.03);
+  const grain = grainTexture();
+  grain.repeat.set(6, 2);
+  const padMat = mat(0x2b3138, 0.72, 0.02, { map: grain });
   const softMat = mat(0x22272e, 0.9, 0.0);
   const trimMat = mat(c.trim, 0.42, 0.3);
   const seatMat = mat(c.seat, 0.88, 0.0);
@@ -41,16 +73,30 @@ export function buildInterior(spec) {
   const dialMat = new THREE.MeshStandardMaterial({ color: 0x0b0e13, emissive: 0x2f7fd0, emissiveIntensity: 0.4, roughness: 0.35 });
 
   // ---- dashboard: 1.45 wide, top at 0.95, scuttle face at 0.90
-  const dash = new THREE.Mesh(new THREE.BoxGeometry(D.cabinHW * 2, 0.34, 0.42), dashMat);
-  dash.position.set(0, 0.73, 0.74);
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(D.cabinHW * 2, 0.3, 0.3), dashMat);
+  dash.position.set(0, 0.72, 0.8);
   g.add(dash);
+  const scuttleRise = new THREE.Mesh(new THREE.BoxGeometry(D.cabinHW * 2, 0.12, 0.16), dashMat);
+  scuttleRise.position.set(0, 0.9, 0.9);
+  scuttleRise.rotation.x = 0.32;
+  g.add(scuttleRise);
+  const dashFall = new THREE.Mesh(new THREE.BoxGeometry(D.cabinHW * 2, 0.1, 0.26), padMat);
+  dashFall.position.set(0, 0.9, 0.7);
+  dashFall.rotation.x = -0.18;
+  g.add(dashFall);
+  const dashFace = new THREE.Mesh(new THREE.BoxGeometry(D.cabinHW * 2, 0.22, 0.06), dashMat);
+  dashFace.position.set(0, 0.76, 0.6);
+  dashFace.rotation.x = 0.1;
+  g.add(dashFace);
   const dashTop = new THREE.Mesh(new THREE.BoxGeometry(D.cabinHW * 2, 0.05, 0.34), padMat);
   dashTop.position.set(0, 0.89, 0.76);
   g.add(dashTop);
   const dashLip = new THREE.Mesh(new THREE.BoxGeometry(D.cabinHW * 2 - 0.02, 0.03, 0.06), padMat);
   dashLip.position.set(0, 0.885, 0.6);
   g.add(dashLip);
-  const stitch = new THREE.Mesh(new THREE.BoxGeometry(D.cabinHW * 2 - 0.1, 0.008, 0.012), stitchMat);
+  const stitchTex = stitchTexture(); stitchTex.repeat.set(3, 1);
+  const stitchLineMat = new THREE.MeshStandardMaterial({ map: stitchTex, roughness: 0.7, metalness: 0 });
+  const stitch = new THREE.Mesh(new THREE.BoxGeometry(D.cabinHW * 2 - 0.1, 0.008, 0.012), stitchLineMat);
   stitch.position.set(0, 0.907, 0.68);
   g.add(stitch);
 
@@ -63,10 +109,15 @@ export function buildInterior(spec) {
   binHood.rotation.x = 0.08;
   g.add(binHood);
   for (const dx of [-0.095, 0.095]) {
-    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 20), dialMat);
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.02, 22), dialMat);
     dial.rotation.x = Math.PI / 2;
     dial.position.set(0.3 + dx, 0.99, 0.58);
     g.add(dial);
+    const needle = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.048, 0.004),
+      new THREE.MeshStandardMaterial({ color: 0xd8232e, emissive: 0xd8232e, emissiveIntensity: 0.8, roughness: 0.4 }));
+    needle.position.set(0.3 + dx, 1.0, 0.566);
+    needle.rotation.z = dx > 0 ? -0.5 : 0.35;
+    g.add(needle);
   }
 
   // ---- centre stack: screen, vents, tunnel
@@ -148,8 +199,12 @@ export function buildInterior(spec) {
   const header = new THREE.Mesh(new THREE.BoxGeometry(D.headerHW * 2, 0.05, 0.1), mat(0x0d1014, 0.92, 0.0));
   header.position.set(0, D.headliner, 0.72);
   g.add(header);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(D.headerHW * 2 + 0.2, 0.02, 0.72), mat(0x1a1e24, 0.96, 0.0));
-  roof.position.set(0, D.headliner + 0.01, 0.34);
+  const roof = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.6, 2.6, D.headerHW * 2 + 0.2, 16, 1, true, -0.24, 0.48),
+    mat(0x1a1e24, 0.98, 0.0, { side: THREE.DoubleSide })
+  );
+  roof.rotation.z = Math.PI / 2;
+  roof.position.set(0, D.headliner - 2.55, 0.42);
   g.add(roof);
   const rv = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.04), mat(0x14171c, 0.8, 0.1));
   rv.position.set(0.1, 1.235, 0.68);
@@ -222,10 +277,10 @@ export function buildInterior(spec) {
   g.add(screenGlass);
 
   // ---- cabin lighting: one soft fill, one dim screen bounce
-  const cabin = new THREE.PointLight(0xdfe9ff, 0.8, 2.4, 2);
-  cabin.position.set(0.2, 1.16, 0.35);
+  const cabin = new THREE.PointLight(0xdfe9ff, 0.45, 2.2, 2);
+  cabin.position.set(0.2, 1.0, 0.55);
   g.add(cabin);
-  const glow = new THREE.PointLight(0x3f7fd8, 0.22, 1.2, 2);
+  const glow = new THREE.PointLight(0x3f7fd8, 0.3, 1.1, 2);
   glow.position.set(0, 0.88, 0.62);
   g.add(glow);
 
