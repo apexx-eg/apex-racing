@@ -521,7 +521,6 @@ function buildSupraLoft(spec) {
     const wl = makeWheel(S.wheel.r, S.wheel.w, M);
     wl.pivot.position.set(o.x, S.wheel.r, o.z);
     if (o.z < 0) wl.spin.rotation.y = Math.PI;
-    body.add(wl.pivot);
     wheels.push({ ...wl, front: o.front });
   }
 
@@ -574,7 +573,6 @@ function buildSupra(spec) {
     const wl = makeWheel(S.wheel.r, S.wheel.w, M);
     wl.pivot.position.set(o.x, S.wheel.r, o.z);
     if (o.z < 0) wl.spin.rotation.y = Math.PI;
-    body.add(wl.pivot);
     wheels.push({ ...wl, front: o.front });
   }
 
@@ -631,7 +629,6 @@ function buildGtr(spec) {
     const wl = makeWheel(spec.wheelR, 0.26, M);
     wl.pivot.position.set(o.x, spec.wheelR, o.z);
     if (o.z < 0) wl.spin.rotation.y = Math.PI;
-    body.add(wl.pivot);
     wheels.push({ ...wl, front: o.front });
   }
   return { root, tilt, body, wheels, tailMat: M.tail, headMat: M.head };
@@ -677,7 +674,6 @@ function buildM3(spec) {
     const wl = makeWheel(spec.wheelR, 0.26, M);
     wl.pivot.position.set(o.x, spec.wheelR, o.z);
     if (o.z < 0) wl.spin.rotation.y = Math.PI;
-    body.add(wl.pivot);
     wheels.push({ ...wl, front: o.front });
   }
   return { root, tilt, body, wheels, tailMat: M.tail, headMat: M.head };
