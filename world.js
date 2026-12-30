@@ -530,7 +530,8 @@ export class World {
 
     // ---- finish line + start gantry + start lights
     {
-      const s0 = t.sample(0);
+      const sLine = 0.004 + 20 / t.totalLength;
+      const s0 = t.sampleAtS(sLine);
       const p = s0.position, tan = s0.tangent, right = s0.right;
       const checker = checkerTexture();
       const fl = new THREE.Mesh(
@@ -543,38 +544,52 @@ export class World {
       fl.receiveShadow = true;
       group.add(fl);
 
+      // ---- start gantry: full arch with visible uprights outside the barriers
       const gantry = new THREE.Group();
-      const postMat = new THREE.MeshStandardMaterial({ color: 0x2a323d, roughness: 0.45, metalness: 0.35 });
-      const beamY = 7.4;
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x39434f, roughness: 0.42, metalness: 0.45 });
+      const trussMat = new THREE.MeshStandardMaterial({ color: 0x2b333d, roughness: 0.5, metalness: 0.5 });
+      const legX = hw + 5.2;
+      const beamY = 8.6;
+      const archYaw = Math.atan2(tan.x, tan.z) + Math.PI / 2;
       for (const sign of [-1, 1]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.45, beamY, 0.45), postMat);
-        post.position.set(right.x * (hw + 2.4) * sign, beamY / 2, right.z * (hw + 2.4) * sign);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.62, beamY, 0.62), postMat);
+        post.position.set(right.x * legX * sign, beamY / 2, right.z * legX * sign);
         post.castShadow = true;
         gantry.add(post);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.35, 1.5), postMat);
+        foot.position.set(right.x * legX * sign, 0.17, right.z * legX * sign);
+        gantry.add(foot);
       }
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH + 5.4, 1.5, 0.5), postMat);
-      beam.position.set(0, beamY, 0);
-      beam.rotation.y = Math.atan2(tan.x, tan.z) + Math.PI / 2;
-      beam.castShadow = true;
-      gantry.add(beam);
-
+      const span = legX * 2;
+      for (const y of [beamY - 0.95, beamY - 0.15]) {
+        const chord = new THREE.Mesh(new THREE.BoxGeometry(span, 0.5, 0.46), trussMat);
+        chord.position.set(0, y, 0);
+        chord.rotation.y = archYaw;
+        chord.castShadow = true;
+        gantry.add(chord);
+      }
+      for (let i = 0; i <= 10; i++) {
+        const off = (i / 10 - 0.5) * span * 0.94;
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.95, 0.26), trussMat);
+        strut.position.set(right.x * off, beamY - 0.55, right.z * off);
+        gantry.add(strut);
+      }
       const ledStrip = new THREE.Mesh(
-        new THREE.BoxGeometry(ROAD_WIDTH + 4.6, 0.09, 0.14),
-        new THREE.MeshStandardMaterial({ color: 0x0a1a2a, emissive: 0x2f8bff, emissiveIntensity: 2.4, roughness: 0.4 })
+        new THREE.BoxGeometry(span * 0.9, 0.1, 0.16),
+        new THREE.MeshStandardMaterial({ color: 0x0a1a2a, emissive: 0x2f8bff, emissiveIntensity: 2.6, roughness: 0.4 })
       );
-      ledStrip.position.set(0, beamY - 0.8, 0);
-      ledStrip.rotation.y = Math.atan2(tan.x, tan.z) + Math.PI / 2;
+      ledStrip.position.set(0, beamY - 1.22, 0);
+      ledStrip.rotation.y = archYaw;
       gantry.add(ledStrip);
 
       const bannerMat = new THREE.MeshStandardMaterial({
         map: bannerTexture('DUSTLINE', 'GRAND PRIX'), roughness: 0.6, metalness: 0.1,
-        emissive: 0x0a1428, emissiveIntensity: 0.9,
+        emissive: 0x123a6b, emissiveIntensity: 1.35,
       });
-      const banner = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH + 5.0, 1.35), bannerMat);
-      banner.position.set(0, beamY, 0);
-      banner.rotation.y = Math.atan2(tan.x, tan.z) + Math.PI / 2;
+      const banner = new THREE.Mesh(new THREE.PlaneGeometry(span * 0.86, 0.95), bannerMat);
+      banner.position.set(0, beamY - 0.55, 0);
+      banner.rotation.y = archYaw;
       gantry.add(banner);
-      // back side
       const banner2 = banner.clone();
       banner2.rotation.y += Math.PI;
       banner2.position.z -= 0.02;
@@ -583,14 +598,18 @@ export class World {
       gantry.position.set(p.x, 0, p.z);
       group.add(gantry);
 
-      // start lights
+      // start lights hanging under the beam
       this.startLights = [];
-      const lightGeo = new THREE.SphereGeometry(0.19, 12, 10);
+      const lightGeo = new THREE.SphereGeometry(0.22, 12, 10);
+      const housing = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.5, 0.6), trussMat);
+      housing.position.set(0, beamY - 1.75, 0);
+      housing.rotation.y = archYaw;
+      gantry.add(housing);
       for (let i = 0; i < 5; i++) {
         const mat = new THREE.MeshStandardMaterial({ color: 0x220000, emissive: 0x000000, emissiveIntensity: 1, roughness: 0.35 });
         const bulb = new THREE.Mesh(lightGeo, mat);
-        const off = (i - 2) * 0.55;
-        bulb.position.set(right.x * off, beamY - 1.0, right.z * off);
+        const off = (i - 2) * 0.6;
+        bulb.position.set(right.x * off, beamY - 2.05, right.z * off);
         gantry.add(bulb);
         this.startLights.push(mat);
       }
