@@ -1,17 +1,27 @@
-// DUSTLINE - Phase 2 cockpit interiors (low-poly, only shown in cockpit camera)
+// DUSTLINE - Phase 2 cockpit interiors, built to real GT-R R35 dimensions (metres).
+// Car local frame: +z forward, +y up, +x is the passenger side (driver sits at +x).
+// Reference numbers: roof 1.37, headliner 1.28, dash top 0.95, screen base 0.90,
+// wheel 0.37 dia at 0.95 with a 25 deg rake, eye 1.15 and 0.60 behind the wheel centre,
+// cabin 1.45 at the shoulders, screen 1.30 wide at the base and 1.10 at the header.
 import * as THREE from './three.module.min.js';
 
 const SCHEME = {
-  gtr:     { dash: 0x171b22, accent: 0x8c0f1c, seat: 0x7d0f1a, stitch: 0x9c1f28, trim: 0x161a20 },
-  supra:   { dash: 0x0d0f13, accent: 0x9b1420, seat: 0x8a1220, stitch: 0xa8242c, trim: 0x15181d },
-  m3:      { dash: 0x0e1116, accent: 0x1d4f7c, seat: 0x1b4a75, stitch: 0x2b6ea8, trim: 0x1a1f26 },
-  gt3:     { dash: 0x101216, accent: 0x8e1218, seat: 0x14171c, stitch: 0x9c1a22, trim: 0x181c22 },
-  huracan: { dash: 0x0b0d10, accent: 0x1a1d22, seat: 0x101317, stitch: 0x2a2f36, trim: 0x14181d },
+  gtr:     { dash: 0x1c2027, accent: 0x8c0f1c, seat: 0x7d0f1a, stitch: 0x9c1f28, trim: 0x191d24 },
+  supra:   { dash: 0x14171c, accent: 0x9b1420, seat: 0x8a1220, stitch: 0xa8242c, trim: 0x15181d },
+  m3:      { dash: 0x161a20, accent: 0x1d4f7c, seat: 0x1b4a75, stitch: 0x2b6ea8, trim: 0x1a1f26 },
+  gt3:     { dash: 0x15181c, accent: 0x8e1218, seat: 0x14171c, stitch: 0x9c1a22, trim: 0x181c22 },
+  huracan: { dash: 0x101317, accent: 0x1a1d22, seat: 0x101317, stitch: 0x2a2f36, trim: 0x14181d },
 };
 
 function mat(color, rough = 0.75, metal = 0.05, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
 }
+
+const D = {
+  eyeY: 1.15, wheelZ: 0.55, wheelY: 1.0, wheelR: 0.185, wheelTube: 0.015,
+  headliner: 1.28, dashTop: 0.95, screenBase: 0.9, cabinHW: 0.725,
+  screenHW: 0.65, headerHW: 0.55, screenTopZ: 0.72, screenBaseZ: 0.92,
+};
 
 export function buildInterior(spec) {
   const id = (spec && spec.id) || 'gtr';
@@ -19,180 +29,204 @@ export function buildInterior(spec) {
   const g = new THREE.Group();
   g.name = 'interior';
 
-  const dashMat = mat(c.dash, 0.82, 0.02);
-  const padMat = mat(0x2a3038, 0.62, 0.04);          // soft-touch dash pad, a shade lighter
-  const softMat = mat(0x22272e, 0.9, 0.0);           // matte cabin plastic
-  const trimMat = mat(c.trim, 0.45, 0.35);
-  const seatMat = mat(c.seat, 0.86, 0.0);
-  const stitchMat = mat(c.stitch, 0.7, 0.0, { emissive: c.stitch, emissiveIntensity: 0.12 });
-  const carbonMat = mat(0x14171b, 0.35, 0.45);
-  const screenMat = new THREE.MeshStandardMaterial({ color: 0x081726, emissive: 0x1d6fd0, emissiveIntensity: 0.2, roughness: 0.3 });
+  const dashMat = mat(c.dash, 0.78, 0.04);
+  const padMat = mat(0x2b3138, 0.62, 0.03);
+  const softMat = mat(0x22272e, 0.9, 0.0);
+  const trimMat = mat(c.trim, 0.42, 0.3);
+  const seatMat = mat(c.seat, 0.88, 0.0);
+  const stitchMat = mat(c.stitch, 0.7, 0.0, { emissive: c.stitch, emissiveIntensity: 0.18 });
+  const carbonMat = mat(0x15181c, 0.35, 0.45);
+  const silverMat = mat(0x9aa1a9, 0.3, 0.8);
+  const screenMat = new THREE.MeshStandardMaterial({ color: 0x0a1a2c, emissive: 0x1d6fd0, emissiveIntensity: 0.22, roughness: 0.28 });
+  const dialMat = new THREE.MeshStandardMaterial({ color: 0x0b0e13, emissive: 0x2f7fd0, emissiveIntensity: 0.4, roughness: 0.35 });
 
-  // dashboard: main body, top pad and a stitch line
-  const dash = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.42, 0.46), dashMat);
-  dash.position.set(0, 0.92, 0.86);
+  // ---- dashboard: 1.45 wide, top at 0.95, scuttle face at 0.90
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(D.cabinHW * 2, 0.34, 0.42), dashMat);
+  dash.position.set(0, 0.73, 0.74);
   g.add(dash);
-  const dashTop = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.1, 0.32), padMat);
-  dashTop.position.set(0, 0.95, 0.86);
+  const dashTop = new THREE.Mesh(new THREE.BoxGeometry(D.cabinHW * 2, 0.05, 0.34), padMat);
+  dashTop.position.set(0, 0.89, 0.76);
   g.add(dashTop);
-  const dashSlope = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.34), padMat);
-  dashSlope.position.set(0, 1.0, 0.66);
-  dashSlope.rotation.x = 0.22;
-  g.add(dashSlope);
-  // binnacle hood over the gauges
-  const hood2 = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.05, 0.16), padMat);
-  hood2.position.set(0.3, 1.15, 0.63);
-  hood2.rotation.x = 0.1;
-  g.add(hood2);
-  // knee panel closes the space under the dash so the cabin does not look open
-  const knee = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.42, 0.12), softMat);
-  knee.position.set(0, 0.62, 0.7);
-  knee.rotation.x = 0.12;
-  g.add(knee);
-  const stitch = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.014, 0.02), stitchMat);
-  stitch.position.set(0, 0.99, 0.72);
+  const dashLip = new THREE.Mesh(new THREE.BoxGeometry(D.cabinHW * 2 - 0.02, 0.03, 0.06), padMat);
+  dashLip.position.set(0, 0.885, 0.6);
+  g.add(dashLip);
+  const stitch = new THREE.Mesh(new THREE.BoxGeometry(D.cabinHW * 2 - 0.1, 0.008, 0.012), stitchMat);
+  stitch.position.set(0, 0.907, 0.68);
   g.add(stitch);
 
-  // instrument binnacle with two round gauges
-  const bin = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.2, 0.18), dashMat);
-  bin.position.set(0.3, 1.07, 0.64);
-  g.add(bin);
-  for (const dx of [-0.1, 0.1]) {
-    const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 18), screenMat);
-    gauge.rotation.x = Math.PI / 2;
-    gauge.position.set(0.3 + dx, 1.07, 0.59);
-    g.add(gauge);
+  // ---- binnacle hood and instrument cluster behind the wheel
+  const binnacle = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.16, 0.16), dashMat);
+  binnacle.position.set(0.3, 0.97, 0.63);
+  g.add(binnacle);
+  const binHood = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.18), padMat);
+  binHood.position.set(0.3, 1.06, 0.64);
+  binHood.rotation.x = 0.08;
+  g.add(binHood);
+  for (const dx of [-0.095, 0.095]) {
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 20), dialMat);
+    dial.rotation.x = Math.PI / 2;
+    dial.position.set(0.3 + dx, 0.99, 0.58);
+    g.add(dial);
   }
 
-  // centre stack: screen, vents, tunnel
-  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.03), screenMat);
-  screen.position.set(0, 0.95, 0.58);
+  // ---- centre stack: screen, vents, tunnel
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.17, 0.02), screenMat);
+  screen.position.set(-0.02, 0.86, 0.62);
   g.add(screen);
-  const stack = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.34, 0.12), trimMat);
-  stack.position.set(0, 0.86, 0.58);
+  const stack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.1), trimMat);
+  stack.position.set(-0.02, 0.72, 0.64);
   g.add(stack);
-  const tunnel = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.9), carbonMat);
-  tunnel.position.set(0, 0.55, 0.15);
-  g.add(tunnel);
-  const shifter = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.16, 0.07), mat(0x1a1d22, 0.4, 0.5));
-  shifter.position.set(0, 0.7, 0.18);
-  g.add(shifter);
+  for (const dy of [0.78, 0.74]) {
+    const vent = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 0.03), mat(0x0c0f13, 0.9, 0.0));
+    vent.position.set(-0.02, dy, 0.6);
+    g.add(vent);
+  }
 
-  // steering wheel: rim, spokes, hub, top marker
+  // ---- knee panel and tunnel: fills the lower cabin instead of a dark corridor
+  const knee = new THREE.Mesh(new THREE.BoxGeometry(D.cabinHW * 2 - 0.04, 0.4, 0.14), softMat);
+  knee.position.set(0, 0.52, 0.66);
+  knee.rotation.x = 0.16;
+  g.add(knee);
+  const tunnel = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.34, 1.15), trimMat);
+  tunnel.position.set(0.02, 0.34, 0.18);
+  g.add(tunnel);
+  const shifter = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.14, 10), mat(0x14181d, 0.4, 0.5));
+  shifter.position.set(0.02, 0.56, 0.26);
+  shifter.rotation.x = 0.12;
+  g.add(shifter);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 10), mat(0x101318, 0.35, 0.4));
+  knob.position.set(0.02, 0.63, 0.24);
+  g.add(knob);
+
+  // ---- steering wheel: 370 mm, 30 mm rim, centre at 0.95, raked 25 degrees
   const wheel = new THREE.Group();
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.021, 8, 22), mat(0x101216, 0.85, 0.02));
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(D.wheelR, D.wheelTube, 10, 28), mat(0x0e1116, 0.82, 0.04));
   wheel.add(rim);
-  for (const a of [0, Math.PI, -Math.PI / 2]) {
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.028, 0.022), mat(0x7d848c, 0.35, 0.7));
+  for (const a of [Math.PI, Math.PI * 0.75, Math.PI * 0.25]) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.026, 0.02), silverMat);
     spoke.position.set(Math.cos(a) * 0.08, Math.sin(a) * 0.08, 0);
     spoke.rotation.z = a;
     wheel.add(spoke);
   }
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.035, 14), mat(0x9aa1a9, 0.32, 0.75));
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 16), silverMat);
   hub.rotation.x = Math.PI / 2;
   wheel.add(hub);
-  const marker = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.012), stitchMat);
-  marker.position.set(0, 0.19, 0.004);
+  const marker = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.045, 0.01), stitchMat);
+  marker.position.set(0, D.wheelR - 0.01, 0.004);
   wheel.add(marker);
-  wheel.position.set(0.3, 1.0, 0.5);
-  wheel.rotation.x = -0.35;
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.28, 12), softMat);
+  col.rotation.x = Math.PI / 2 + 0.44;
+  col.position.set(0.3, 0.9, 0.68);
+  g.add(col);
+  wheel.position.set(0.3, D.wheelY, D.wheelZ);
+  wheel.rotation.x = -0.44;
   g.add(wheel);
 
-  // door tops either side, A-pillars, roof header
+  // ---- door cards, arm rests and stitching
   for (const sx of [-1, 1]) {
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 1.5), dashMat);
-    door.position.set(sx * 0.78, 0.98, 0.02);
-    g.add(door);
-    const doorIn = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 1.2), stitchMat);
-    doorIn.position.set(sx * 0.74, 0.9, 0.02);
-    g.add(doorIn);
-    const card = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.52, 1.34), mat(c.trim, 0.92, 0.0));
-    card.position.set(sx * 0.79, 0.68, 0.0);
+    const card = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 1.3), softMat);
+    card.position.set(sx * 0.7, 0.7, 0.05);
     g.add(card);
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.86, 0.1), softMat);
-    pillar.position.set(sx * 0.66, 1.2, 0.86);
-    pillar.rotation.x = -0.45;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 1.25), padMat);
+    top.position.set(sx * 0.69, 0.95, 0.05);
+    g.add(top);
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.008, 1.15), stitchMat);
+    seam.position.set(sx * 0.665, 0.92, 0.05);
+    g.add(seam);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.5), trimMat);
+    arm.position.set(sx * 0.68, 0.82, 0.1);
+    g.add(arm);
+    // A-pillar: from the scuttle corner up to the header corner
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.44, 0.08), softMat);
+    pillar.position.set(sx * 0.6, 1.09, 0.82);
+    pillar.rotation.x = -0.42;
+    pillar.rotation.z = sx * 0.12;
     g.add(pillar);
   }
-  const header = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.05, 0.09), mat(0x080a0d, 0.95, 0.0));
-  header.position.set(0, 1.52, 0.82);
+
+  // ---- header and headliner
+  const header = new THREE.Mesh(new THREE.BoxGeometry(D.headerHW * 2, 0.05, 0.1), mat(0x0d1014, 0.92, 0.0));
+  header.position.set(0, D.headliner, 0.72);
   g.add(header);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.03, 0.52), mat(0x101318, 0.96, 0.0));
-  roof.position.set(0, 1.53, 0.08);
-  roof.rotation.x = 0.04;
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(D.headerHW * 2 + 0.2, 0.02, 0.72), mat(0x1a1e24, 0.96, 0.0));
+  roof.position.set(0, D.headliner + 0.01, 0.34);
   g.add(roof);
-  // rear-view mirror hanging off the header
-  const rv = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.05), mat(0x14171c, 0.8, 0.1));
-  rv.position.set(0.16, 1.42, 0.78);
+  const rv = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.04), mat(0x14171c, 0.8, 0.1));
+  rv.position.set(0.1, 1.235, 0.68);
   g.add(rv);
 
-  // seats (visible at the edges from the driving seat)
+  // ---- seats: behind the eye, red centre panels visible at the edges of the view
   for (const sx of [-1, 1]) {
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.5), seatMat);
-    base.position.set(sx * 0.36, 0.66, -0.95);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, 0.5), seatMat);
+    base.position.set(sx * 0.36, 0.58, -0.5);
     g.add(base);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.14), seatMat);
-    back.position.set(sx * 0.36, 0.96, -1.22);
-    back.rotation.x = 0.12;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.62, 0.13), seatMat);
+    back.position.set(sx * 0.36, 0.92, -0.78);
+    back.rotation.x = 0.14;
     g.add(back);
+    const inset = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.44, 0.02), mat(c.accent, 0.9, 0.0));
+    inset.position.set(sx * 0.36, 0.94, -0.71);
+    inset.rotation.x = 0.14;
+    g.add(inset);
   }
 
-  // bonnet and mirrors: the exterior shell is hidden in cockpit view, so the
-  // car needs a foreground of its own or the view reads as a floating camera
+  // ---- bonnet: 0.95 at the scuttle, sloping away, so it reads from the driver's seat
   const paint = new THREE.MeshPhysicalMaterial({
     color: (spec && spec.paint) || 0x9aa3ad, metalness: 0.55, roughness: 0.28,
     clearcoat: 1.0, clearcoatRoughness: 0.08, envMapIntensity: 1.0,
   });
-  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.06, 1.42), paint);
-  hood.position.set(0, 1.0, 1.6);
-  hood.rotation.x = 0.045;
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 1.5), paint);
+  hood.position.set(0, 0.955, 1.62);
+  hood.rotation.x = -0.03;
   g.add(hood);
-  const hoodEdge = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.05, 0.1), mat(0x0c0e12, 0.6, 0.3));
-  hoodEdge.position.set(0, 0.99, 0.97);
-  g.add(hoodEdge);
+  const scuttle = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.04, 0.12), mat(0x0d1014, 0.9, 0.0));
+  scuttle.position.set(0, 0.925, 0.92);
+  g.add(scuttle);
   for (const sx of [-1, 1]) {
-    const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.16), mat(0x101318, 0.6, 0.3));
+    const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.14), mat(0x101318, 0.6, 0.3));
     stalk.position.set(sx * 0.86, 0.98, 0.86);
     g.add(stalk);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.06), paint);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.05), paint);
     cap.position.set(sx * 0.9, 1.0, 0.82);
     g.add(cap);
-    const glassM = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.08, 0.012), new THREE.MeshStandardMaterial({ color: 0x1a2733, metalness: 0.7, roughness: 0.15, envMapIntensity: 1.2 }));
+    const glassM = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.07, 0.01), mat(0x1a2733, 0.15, 0.7));
     glassM.position.set(sx * 0.9, 1.0, 0.79);
     g.add(glassM);
   }
 
+  // ---- glazing: side glass darker than the windscreen
   for (const sx of [-1, 1]) {
-    const side = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.42),
+    const side = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.34),
       new THREE.MeshPhysicalMaterial({ color: 0x6c8598, metalness: 0, roughness: 0.1,
-        transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4 }));
-    side.position.set(sx * 0.8, 1.2, 0.28);
+        transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4 }));
+    side.position.set(sx * 0.71, 1.11, 0.28);
     side.rotation.y = sx * Math.PI / 2;
     g.add(side);
   }
-
-  // cockpit windscreen: the body's glass is painted into the texture, so the
-  // cockpit view gets its own lightly tinted, reflective screen
   const wsShape = new THREE.Shape();
-  wsShape.moveTo(-0.68, 0); wsShape.lineTo(0.68, 0); wsShape.lineTo(0.56, 0.6); wsShape.lineTo(-0.56, 0.6); wsShape.closePath();
+  wsShape.moveTo(-D.screenHW, 0);
+  wsShape.lineTo(D.screenHW, 0);
+  wsShape.lineTo(D.headerHW, D.headliner - D.screenBase);
+  wsShape.lineTo(-D.headerHW, D.headliner - D.screenBase);
+  wsShape.closePath();
   const screenGlass = new THREE.Mesh(
     new THREE.ShapeGeometry(wsShape),
     new THREE.MeshPhysicalMaterial({
-      color: 0xcfe4f0, metalness: 0.0, roughness: 0.05, transparent: true, opacity: 0.09,
+      color: 0xcfe4f0, metalness: 0.0, roughness: 0.05, transparent: true, opacity: 0.08,
       envMapIntensity: 1.6, clearcoat: 1.0, clearcoatRoughness: 0.05,
       side: THREE.DoubleSide, depthWrite: false,
     })
   );
-  screenGlass.position.set(0, 1.04, 0.94);
-  screenGlass.rotation.x = -0.42;
+  screenGlass.position.set(0, D.screenBase, D.screenBaseZ);
+  screenGlass.rotation.x = -0.38;
   g.add(screenGlass);
 
-  // cabin fill so the dash reads from the driver's seat
-  const cabin = new THREE.PointLight(0xdfe9ff, 0.85, 2.4, 2);
-  cabin.position.set(0.2, 1.2, 0.3);
+  // ---- cabin lighting: one soft fill, one dim screen bounce
+  const cabin = new THREE.PointLight(0xdfe9ff, 0.8, 2.4, 2);
+  cabin.position.set(0.2, 1.16, 0.35);
   g.add(cabin);
-  const glow = new THREE.PointLight(0x3f7fd8, 0.25, 1.4, 2);
-  glow.position.set(0, 0.95, 0.5);
+  const glow = new THREE.PointLight(0x3f7fd8, 0.22, 1.2, 2);
+  glow.position.set(0, 0.88, 0.62);
   g.add(glow);
 
   g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
