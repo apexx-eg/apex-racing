@@ -1,6 +1,7 @@
 // DUSTLINE - modelled cars. The Supra body is a mesh generated from the owner's photo.
 import { SUPRA_MESH } from './carmesh-supra.js';
 import { CAR_MESH as GTR_MESH } from './carmesh-gtr.js';
+import { CAR_MESH as M3_MESH } from './carmesh-m3.js';
 // Authored space: +X forward, +Y up, +Z right. The caller rotates the group.
 import * as THREE from './three.module.min.js';
 
@@ -637,4 +638,49 @@ function buildGtr(spec) {
 }
 
 
-export { buildGtr };
+
+function buildM3(spec) {
+  const M = materials(spec);
+  const root = new THREE.Group();
+  const tilt = new THREE.Group();
+  const body = new THREE.Group();
+  body.rotation.y = -Math.PI / 2;
+  tilt.add(body);
+  root.add(tilt);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(M3_MESH.positions, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(M3_MESH.normals, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(M3_MESH.uvs, 2));
+  geo.setIndex(new THREE.BufferAttribute(M3_MESH.indices, 1));
+  const tex = new THREE.TextureLoader().load('m3-body.png');
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const skinMat = new THREE.MeshStandardMaterial({
+    color: 0xffe8c8, map: tex, roughness: 0.45, metalness: 0.15, side: THREE.DoubleSide,
+    emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.28,
+  });
+  skinMat.envMapIntensity = 0.1;
+  const skin = new THREE.Mesh(geo, skinMat);
+  skin.castShadow = true;
+  skin.receiveShadow = true;
+  body.add(skin);
+
+  const wheels = [];
+  const offsets = [
+    { x: 1.502, z: 0.868, front: true },
+    { x: 1.502, z: -0.868, front: true },
+    { x: -1.356, z: 0.868, front: false },
+    { x: -1.356, z: -0.868, front: false },
+  ];
+  for (const o of offsets) {
+    const wl = makeWheel(spec.wheelR, 0.26, M);
+    wl.pivot.position.set(o.x, spec.wheelR, o.z);
+    if (o.z < 0) wl.spin.rotation.y = Math.PI;
+    body.add(wl.pivot);
+    wheels.push({ ...wl, front: o.front });
+  }
+  return { root, tilt, body, wheels, tailMat: M.tail, headMat: M.head };
+}
+
+export { buildGtr, buildM3 };
