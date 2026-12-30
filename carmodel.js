@@ -1,5 +1,6 @@
 // DUSTLINE - modelled cars. The Supra body is a mesh generated from the owner's photo.
 import { SUPRA_MESH } from './carmesh-supra.js';
+import { CAR_MESH as GTR_MESH } from './carmesh-gtr.js';
 // Authored space: +X forward, +Y up, +Z right. The caller rotates the group.
 import * as THREE from './three.module.min.js';
 
@@ -580,3 +581,55 @@ function buildSupra(spec) {
 }
 
 export { buildSupra };
+
+/* ------------------------------------------------------------- GT-R body
+   Generated from a CC BY 2.0 side photo of a Nissan GT-R R35 (Tony Hisgett,
+   Wikimedia Commons), scaled to 4.70 m, the baked wheels cut out and the
+   game's own wheels kept. Paint neutralised and lit by its own white term for
+   the same reason as the Supra: the garage rim lights are blue.            */
+function buildGtr(spec) {
+  const M = materials(spec);
+  const root = new THREE.Group();
+  const tilt = new THREE.Group();
+  const body = new THREE.Group();
+  body.rotation.y = -Math.PI / 2;
+  tilt.add(body);
+  root.add(tilt);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(GTR_MESH.positions, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(GTR_MESH.normals, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(GTR_MESH.uvs, 2));
+  geo.setIndex(new THREE.BufferAttribute(GTR_MESH.indices, 1));
+  const tex = new THREE.TextureLoader().load('gtr-body.png');
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const skinMat = new THREE.MeshStandardMaterial({
+    map: tex, roughness: 0.6, metalness: 0.0, side: THREE.DoubleSide,
+    emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35,
+  });
+  skinMat.envMapIntensity = 0.0;
+  const skin = new THREE.Mesh(geo, skinMat);
+  skin.castShadow = true;
+  skin.receiveShadow = true;
+  body.add(skin);
+
+  const wheels = [];
+  const halfBase = spec.wheelbase / 2;
+  const offsets = [
+    { x: halfBase + 0.12, z: 0.8775, front: true },
+    { x: halfBase + 0.12, z: -0.8775, front: true },
+    { x: -halfBase + 0.02, z: 0.8775, front: false },
+    { x: -halfBase + 0.02, z: -0.8775, front: false },
+  ];
+  for (const o of offsets) {
+    const wl = makeWheel(spec.wheelR, 0.26, M);
+    wl.pivot.position.set(o.x, spec.wheelR, o.z);
+    if (o.z < 0) wl.spin.rotation.y = Math.PI;
+    body.add(wl.pivot);
+    wheels.push({ ...wl, front: o.front });
+  }
+  return { root, tilt, body, wheels, tailMat: M.tail, headMat: M.head };
+}
+
+export { buildGtr };
