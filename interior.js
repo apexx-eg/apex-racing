@@ -4,6 +4,7 @@
 // wheel 0.37 dia at 0.95 with a 25 deg rake, eye 1.15 and 0.60 behind the wheel centre,
 // cabin 1.45 at the shoulders, screen 1.30 wide at the base and 1.10 at the header.
 import * as THREE from './three.module.min.js';
+import { INTERIOR_MESH } from './intermesh-gtr.js';
 
 const SCHEME = {
   gtr:     { dash: 0x1c2027, accent: 0x8c0f1c, seat: 0x7d0f1a, stitch: 0x9c1f28, trim: 0x191d24 },
@@ -53,8 +54,34 @@ const D = {
   screenHW: 0.65, headerHW: 0.55, screenTopZ: 0.72, screenBaseZ: 0.92,
 };
 
+
+// modelled interior (Summer Engine, free licence) - used for the GT-R when ?int=model
+function modelledInterior() {
+  const g = new THREE.Group();
+  g.name = 'interior';
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(INTERIOR_MESH.positions, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(INTERIOR_MESH.normals, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(INTERIOR_MESH.uvs, 2));
+  geo.setIndex(new THREE.BufferAttribute(INTERIOR_MESH.indices, 1));
+  const tex = new THREE.TextureLoader().load('gtr-interior.png');
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, metalness: 0.08, side: THREE.DoubleSide }));
+  // fit the cabin: 1.28 m of headroom, floor at y 0
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  const k = 1.28 / (bb.max.y - bb.min.y);
+  m.scale.setScalar(k);
+  m.rotation.y = Math.PI; // the model's forward axis is -z
+  m.position.set(0, 0, 0);
+  g.add(m);
+  g.userData.modelled = true;
+  return g;
+}
+
 export function buildInterior(spec) {
   const id = (spec && spec.id) || 'gtr';
+  if (id === 'gtr' && typeof location !== 'undefined' && /[?&]int=model/.test(location.search)) return modelledInterior();
   const c = SCHEME[id] || SCHEME.gtr;
   const g = new THREE.Group();
   g.name = 'interior';
