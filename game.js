@@ -297,8 +297,8 @@ class CameraRig {
       targetLook.copy(car.pos).addScaledVector(f, 26).setY(1.0);
       lerpPos = 16; lerpLook = 16;
     } else if (mode === 'cockpit') {
-      targetPos.copy(car.pos).addScaledVector(f, 0.0).addScaledVector(r, -0.3).setY(1.14);
-      targetLook.copy(car.pos).addScaledVector(f, 34).setY(1.02);
+      targetPos.copy(car.pos).addScaledVector(f, -0.15).addScaledVector(r, -0.3).setY(1.15);
+      targetLook.copy(car.pos).addScaledVector(f, 34).setY(1.0);
       lerpPos = 24; lerpLook = 24;
     } else if (mode === 'side') {
       targetPos.copy(car.pos).addScaledVector(r, 6.2).addScaledVector(f, -2.2).setY(2.0);
@@ -321,7 +321,7 @@ class CameraRig {
     this.camera.position.y += (Math.random() - 0.5) * shakeAmt;
     this.camera.lookAt(this.look);
 
-    const targetFov = 62 + speedFactor * 14;
+    const targetFov = mode === 'cockpit' ? 58 + speedFactor * 4 : 62 + speedFactor * 14;
     this.camera.fov += (targetFov - this.camera.fov) * (1 - Math.exp(-3 * dt));
     this.camera.updateProjectionMatrix();
   }
