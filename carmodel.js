@@ -1,6 +1,5 @@
 // DUSTLINE - modelled cars. The Supra body is a mesh generated from the owner's photo.
 import { SUPRA_MESH } from './carmesh-supra.js';
-import { CAR_MESH as GTR_MESH } from './carmesh-gtr.js';
 // Authored space: +X forward, +Y up, +Z right. The caller rotates the group.
 import * as THREE from './three.module.min.js';
 
@@ -587,7 +586,8 @@ export { buildSupra };
    Wikimedia Commons), scaled to 4.70 m, the baked wheels cut out and the
    game's own wheels kept. Paint neutralised and lit by its own white term for
    the same reason as the Supra: the garage rim lights are blue.            */
-function buildGtr(spec) {
+async function buildGtr(spec) {
+  const { CAR_MESH: GTR_MESH } = await import('./carmesh-gtr.js');
   const M = materials(spec);
   const root = new THREE.Group();
   const tilt = new THREE.Group();
