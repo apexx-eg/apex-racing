@@ -1,6 +1,6 @@
 // DUSTLINE - vehicles: specs, meshes, driving physics, skid marks, particles
 import * as THREE from './three.module.min.js';
-import { buildSupra, buildGtr } from './carmodel.js';
+import { buildSupra, buildGtr, buildM3 } from './carmodel.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const forwardVec = (yaw, out) => out.set(Math.sin(yaw), 0, Math.cos(yaw));
@@ -246,6 +246,7 @@ function makeWheel(radius, width) {
 export function buildCarMesh(spec) {
   if (spec.style === 'supra') return buildSupra(spec);
   if (spec.style === 'gtr') return buildGtr(spec);
+  if (spec.style === 'm3') return buildM3(spec);
   const p = PROFILES[spec.style] || PROFILES.supra;
   const root = new THREE.Group();
   const tilt = new THREE.Group();
