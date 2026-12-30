@@ -582,6 +582,9 @@ export class Car {
     const m = buildCarMesh(spec);
     this.group = m.root;
     this.interior = buildInterior(spec);
+    // the interior is authored in real car coordinates; the mesh root carries an
+    // offset, so line the cabin up with the car's own origin before parenting it
+    this.interior.position.set(0, 0, -0.55);
     this.interior.visible = false;
     this.group.add(this.interior);
     this.glassMats = [];
