@@ -260,7 +260,7 @@ class CameraRig {
     this.pos = new THREE.Vector3(0, 4, -10);
     this.look = new THREE.Vector3();
     this.shake = 0;
-    this.modes = ['chase', 'close', 'hood', 'side', 'rear'];
+    this.modes = ['chase', 'close', 'hood', 'side', 'rear', 'cockpit'];
     this._v = new THREE.Vector3();
     this._f = new THREE.Vector3();
     this._r = new THREE.Vector3();
@@ -296,6 +296,10 @@ class CameraRig {
       targetPos.copy(car.pos).addScaledVector(f, 1.35).setY(1.16);
       targetLook.copy(car.pos).addScaledVector(f, 26).setY(1.0);
       lerpPos = 16; lerpLook = 16;
+    } else if (mode === 'cockpit') {
+      targetPos.copy(car.pos).addScaledVector(f, 0.0).addScaledVector(r, -0.3).setY(1.14);
+      targetLook.copy(car.pos).addScaledVector(f, 34).setY(1.02);
+      lerpPos = 24; lerpLook = 24;
     } else if (mode === 'side') {
       targetPos.copy(car.pos).addScaledVector(r, 6.2).addScaledVector(f, -2.2).setY(2.0);
       targetLook.copy(car.pos).addScaledVector(f, 2).setY(0.8);
@@ -486,6 +490,7 @@ class Game {
   cycleCamera() {
     if (this.state !== 'racing' && this.state !== 'countdown' && this.state !== 'finished') return;
     const name = this.camera.cycle();
+    if (this.car) this.car.setCockpit(name === 'cockpit');
     const el = $('camLabel');
     if (el) {
       el.textContent = name.toUpperCase();
