@@ -163,6 +163,7 @@ function materials(spec) {
     trim: new THREE.MeshStandardMaterial({ color: 0x101318, roughness: 0.45, metalness: 0.45 }),
     trimGloss: new THREE.MeshPhysicalMaterial({ color: 0x0a0d12, roughness: 0.16, metalness: 0.5, clearcoat: 1 }),
     glass: new THREE.MeshPhysicalMaterial({
+      name: 'glass',
       color: 0x04060a, metalness: 0.15, roughness: 0.22,
       transparent: true, opacity: 0.94, clearcoat: 0.7, envMapIntensity: 0.18,
       polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
