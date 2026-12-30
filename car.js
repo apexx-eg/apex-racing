@@ -1,6 +1,7 @@
 // DUSTLINE - vehicles: specs, meshes, driving physics, skid marks, particles
 import * as THREE from './three.module.min.js';
 import { buildSupra, buildGtr, buildM3 } from './carmodel.js';
+import { buildInterior } from './interior.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const forwardVec = (yaw, out) => out.set(Math.sin(yaw), 0, Math.cos(yaw));
@@ -580,11 +581,49 @@ export class Car {
     }
     const m = buildCarMesh(spec);
     this.group = m.root;
+    this.interior = buildInterior(spec);
+    this.interior.visible = false;
+    this.group.add(this.interior);
+    this.glassMats = [];
+    this.shellMats = [];
+    const seen = new Set();
+    const collect = (root) => root.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const mm of mats) {
+        if (seen.has(mm.uuid)) continue;
+        seen.add(mm.uuid);
+        if (mm.name === 'glass') this.glassMats.push(mm);
+        this.shellMats.push({ m: mm, side: mm.side });
+      }
+    });
+    for (const child of this.group.children) if (child !== this.interior) collect(child);
+    this._cockpit = false;
     this.tilt = m.tilt;
     this.bodyGroup = m.body;
     this.wheels = m.wheels;
     this.tailMat = m.tailMat;
     this.scene.add(this.group);
+  }
+
+  setCockpit(on) {
+    on = !!on;
+    if (this._cockpit === on) return;
+    this._cockpit = on;
+    if (this.interior) this.interior.visible = on;
+    for (const m of (this.glassMats || [])) {
+      m.opacity = on ? 0.32 : 0.94;
+      m.depthWrite = !on;
+      m.needsUpdate = true;
+    }
+    // hide the exterior shell in cockpit view: photo-derived meshes have mixed winding
+    // and cannot be relied on to cull cleanly from the inside
+    for (const child of this.group.children) if (child !== this.interior) child.visible = !on;
+    // from inside the shell, cull the body's back faces so the cockpit can see out
+    for (const e of (this.shellMats || [])) {
+      const want = on ? THREE.FrontSide : e.side;
+      if (e.m.side !== want) { e.m.side = want; e.m.needsUpdate = true; }
+    }
   }
 
   setSpec(spec) {
