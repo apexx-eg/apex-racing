@@ -118,7 +118,7 @@ export function buildInterior(spec) {
   header.position.set(0, 1.52, 0.82);
   g.add(header);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.03, 0.52), mat(0x101318, 0.96, 0.0));
-  roof.position.set(0, 1.53, 0.22);
+  roof.position.set(0, 1.53, 0.08);
   roof.rotation.x = 0.04;
   g.add(roof);
   // rear-view mirror hanging off the header
