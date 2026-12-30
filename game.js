@@ -297,7 +297,7 @@ class CameraRig {
       targetLook.copy(car.pos).addScaledVector(f, 26).setY(1.0);
       lerpPos = 16; lerpLook = 16;
     } else if (mode === 'cockpit') {
-      targetPos.copy(car.pos).addScaledVector(f, -0.15).addScaledVector(r, -0.3).setY(1.15);
+      targetPos.copy(car.pos).addScaledVector(f, -0.02).addScaledVector(r, -0.3).setY(1.16);
       targetLook.copy(car.pos).addScaledVector(f, 34).setY(1.0);
       lerpPos = 24; lerpLook = 24;
     } else if (mode === 'side') {
