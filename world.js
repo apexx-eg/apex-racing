@@ -221,6 +221,8 @@ uniform float grain;
 uniform float aberration;
 uniform float exposure;
 uniform float flash;
+uniform sampler2D tBloom;
+uniform float bloom;
 
 vec3 aces(vec3 x) {
   const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
@@ -248,6 +250,7 @@ void main() {
   }
   col /= total;
   col *= exposure;
+  col += texture2D(tBloom, vUv).rgb * bloom;
   col = aces(col);
   col = toSRGB(col);
   col = mix(col, vec3(1.0), flash * 0.85);
@@ -256,6 +259,34 @@ void main() {
   float g = fract(sin(dot(uv * res, vec2(12.9898, 78.233))) * 43758.5453);
   col += (g - 0.5) * grain;
   gl_FragColor = vec4(col, 1.0);
+}`;
+
+
+/* ------------------------------------------------------------- bloom pass */
+
+const BRIGHT_FRAG = `
+varying vec2 vUv;
+uniform sampler2D tDiffuse;
+uniform float threshold;
+uniform float knee;
+void main() {
+  vec3 c = texture2D(tDiffuse, vUv).rgb;
+  float l = max(c.r, max(c.g, c.b));
+  float w = smoothstep(threshold, threshold + knee, l);
+  gl_FragColor = vec4(c * w, 1.0);
+}`;
+
+const BLUR_FRAG = `
+varying vec2 vUv;
+uniform sampler2D tDiffuse;
+uniform vec2 dir;
+void main() {
+  vec3 s = texture2D(tDiffuse, vUv).rgb * 0.227027;
+  s += texture2D(tDiffuse, vUv + dir * 1.3846).rgb * 0.316216;
+  s += texture2D(tDiffuse, vUv - dir * 1.3846).rgb * 0.316216;
+  s += texture2D(tDiffuse, vUv + dir * 3.2308).rgb * 0.070270;
+  s += texture2D(tDiffuse, vUv - dir * 3.2308).rgb * 0.070270;
+  gl_FragColor = vec4(s, 1.0);
 }`;
 
 export class World {
@@ -320,7 +351,7 @@ export class World {
     envScene.add(envSky);
     const rt = pmrem.fromScene(envScene, 0.02);
     this.scene.environment = rt.texture;
-    this.scene.environmentIntensity = 0.85;
+    this.scene.environmentIntensity = 0.95;
     pmrem.dispose();
   }
 
@@ -328,7 +359,7 @@ export class World {
     const sun = new THREE.DirectionalLight(0xfff1d6, 3.1);
     sun.position.copy(this.sunDir).multiplyScalar(160);
     sun.castShadow = true;
-    const sm = IS_MOBILE ? 1024 : 2048;
+    const sm = IS_MOBILE ? 1536 : 4096;
     sun.shadow.mapSize.set(sm, sm);
     sun.shadow.camera.near = 1;
     sun.shadow.camera.far = 420;
@@ -339,6 +370,7 @@ export class World {
     sun.shadow.camera.bottom = -s;
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.035;
+    sun.shadow.radius = 2.2;
     this.scene.add(sun);
     this.scene.add(sun.target);
     this.sun = sun;
@@ -744,13 +776,27 @@ export class World {
         aberration: { value: 0.0 },
         exposure: { value: 1.05 },
         flash: { value: 0 },
+        tBloom: { value: null },
+        bloom: { value: IS_MOBILE ? 0.42 : 0.55 },
       },
+    });
+    const bs = new THREE.Vector2(Math.max(1, Math.floor(size.x / (IS_MOBILE ? 4 : 2))), Math.max(1, Math.floor(size.y / (IS_MOBILE ? 4 : 2))));
+    this.rtBloomA = new THREE.WebGLRenderTarget(bs.x, bs.y, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false });
+    this.rtBloomB = new THREE.WebGLRenderTarget(bs.x, bs.y, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false });
+    this.brightMat = new THREE.ShaderMaterial({
+      vertexShader: POST_VERT, fragmentShader: BRIGHT_FRAG, depthTest: false, depthWrite: false,
+      uniforms: { tDiffuse: { value: null }, threshold: { value: 0.95 }, knee: { value: 0.35 } },
+    });
+    this.blurMat = new THREE.ShaderMaterial({
+      vertexShader: POST_VERT, fragmentShader: BLUR_FRAG, depthTest: false, depthWrite: false,
+      uniforms: { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } },
     });
     this.postScene = new THREE.Scene();
     this.postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.postMat);
     quad.frustumCulled = false;
     this.postScene.add(quad);
+    this.postQuad = quad;
   }
 
   setSize(w, h) {
@@ -760,6 +806,12 @@ export class World {
     const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
     this.rt.setSize(size.x, size.y);
     this.postMat.uniforms.res.value.set(size.x, size.y);
+    if (this.rtBloomA) {
+      const bx = Math.max(1, Math.floor(size.x / (IS_MOBILE ? 4 : 2)));
+      const by = Math.max(1, Math.floor(size.y / (IS_MOBILE ? 4 : 2)));
+      this.rtBloomA.setSize(bx, by);
+      this.rtBloomB.setSize(bx, by);
+    }
   }
 
   setStartLights(state) {
@@ -792,6 +844,26 @@ export class World {
     this.flash = Math.max(0, this.flash - dt * 2.5);
   }
 
+  applyBloom() {
+    if (!this.rtBloomA) return;
+    const q = this.postQuad;
+    q.material = this.brightMat;
+    this.brightMat.uniforms.tDiffuse.value = this.rt.texture;
+    this.renderer.setRenderTarget(this.rtBloomA);
+    this.renderer.render(this.postScene, this.postCam);
+    q.material = this.blurMat;
+    this.blurMat.uniforms.tDiffuse.value = this.rtBloomA.texture;
+    this.blurMat.uniforms.dir.value.set(1 / this.rtBloomA.width, 0);
+    this.renderer.setRenderTarget(this.rtBloomB);
+    this.renderer.render(this.postScene, this.postCam);
+    this.blurMat.uniforms.tDiffuse.value = this.rtBloomB.texture;
+    this.blurMat.uniforms.dir.value.set(0, 1 / this.rtBloomA.height);
+    this.renderer.setRenderTarget(this.rtBloomA);
+    this.renderer.render(this.postScene, this.postCam);
+    q.material = this.postMat;
+    this.postMat.uniforms.tBloom.value = this.rtBloomA.texture;
+  }
+
   renderCustom(scene, camera, opts = {}) {
     const u = this.postMat.uniforms;
     u.blur.value = opts.blur || 0;
@@ -799,8 +871,10 @@ export class World {
     u.vignette.value = opts.vignette === undefined ? 0.34 : opts.vignette;
     u.flash.value = opts.flash || 0;
     u.exposure.value = opts.exposure === undefined ? 1.05 : opts.exposure;
+    u.bloom.value = opts.bloom === undefined ? 0.30 : opts.bloom;
     this.renderer.setRenderTarget(this.rt);
     this.renderer.render(scene, camera);
+    this.applyBloom();
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.postScene, this.postCam);
   }
@@ -813,6 +887,7 @@ export class World {
     u.flash.value = this.flash;
     this.renderer.setRenderTarget(this.rt);
     this.renderer.render(this.scene, this.camera);
+    this.applyBloom();
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.postScene, this.postCam);
   }
