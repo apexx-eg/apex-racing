@@ -67,7 +67,7 @@ function modelledInterior() {
   const tex = new THREE.TextureLoader().load('gtr-cabin.png');
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.flipY = false;
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, metalness: 0.05, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, metalness: 0.05, side: THREE.FrontSide }));
   // Asset axes: X = length (front at -X), Y = up, Z = lateral (driver at -Z). The car's forward is +Z,
   // so a quarter turn puts the cabin's nose down +Z. 3.4 scales the asset's units to metres
   // (its cabin is 0.446 units wide, which becomes 1.45 m).
@@ -83,12 +83,12 @@ function modelledInterior() {
   // header trim: one thin dark bar along the top edge of the windscreen, in the model's own
   // coordinates (0.015 x 0.02 x 0.44 units = about 5 x 7 x 150 cm once scaled).
   const barMat = new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide });
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.007, 0.44), barMat);
-  bar.position.set(-0.150, 0.380, 0);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.0035, 0.44), barMat);
+  bar.position.set(-0.150, 0.432, 0);
   m.add(bar);
   g.add(m);
   g.userData.modelled = true;
-  g.userData.eye = new THREE.Vector3(num('ex', -0.30), num('ey', 1.07), num('ez', -0.22));
+  g.userData.eye = new THREE.Vector3(num('ex', -0.22), num('ey', 1.10), num('ez', -0.22));
   return g;
 }
 export function buildInterior(spec) {
