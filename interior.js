@@ -4,7 +4,7 @@
 // wheel 0.37 dia at 0.95 with a 25 deg rake, eye 1.15 and 0.60 behind the wheel centre,
 // cabin 1.45 at the shoulders, screen 1.30 wide at the base and 1.10 at the header.
 import * as THREE from './three.module.min.js';
-import { INTERIOR_MESH } from './intermesh-gtr.js';
+import { INTERIOR_MESH } from './intermesh-cabin.js';
 
 const SCHEME = {
   gtr:     { dash: 0x1c2027, accent: 0x8c0f1c, seat: 0x7d0f1a, stitch: 0x9c1f28, trim: 0x191d24 },
@@ -64,18 +64,25 @@ function modelledInterior() {
   geo.setAttribute('normal', new THREE.BufferAttribute(INTERIOR_MESH.normals, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(INTERIOR_MESH.uvs, 2));
   geo.setIndex(new THREE.BufferAttribute(INTERIOR_MESH.indices, 1));
-  const tex = new THREE.TextureLoader().load('gtr-interior.png');
+  const tex = new THREE.TextureLoader().load('gtr-cabin.png');
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.flipY = false;
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, metalness: 0.08, side: THREE.DoubleSide }));
-  // the mesh arrives in metres: 1.45 wide, 0.95 tall, 1.74 long. Stretch it to a real cabin.
-  m.scale.set(1.0, 1.02, 1.05);
-  m.rotation.y = Math.PI;              // the model's dash faces -z; the car's forward is +z
-  // NOTE: car.js re-positions this group to (0, 0, -0.55) after buildInterior returns,
-  // so the placement must live on the mesh, not the group.
-  m.position.set(0.0, 0.23, 0.54);
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, metalness: 0.05, side: THREE.DoubleSide }));
+  // Asset axes: X = length (front at -X), Y = up, Z = lateral (driver at -Z). The car's forward is +Z,
+  // so a quarter turn puts the cabin's nose down +Z. 3.4 scales the asset's units to metres
+  // (its cabin is 0.446 units wide, which becomes 1.45 m).
+  const S = 3.4;
+  m.scale.setScalar(S);
+  m.rotation.y = Math.PI / 2;
+  // NOTE: car.js re-positions this group to (0, 0, -0.55) after buildInterior returns, so the
+  // placement lives on the mesh. These numbers put the wheel centre at car-local (-0.30, 0.95, 0.13)
+  // and the cabin floor at 0.07, i.e. the wheel 0.35 m ahead of the eye and the dash top at 0.95.
+  const q = (typeof location !== 'undefined' && location.search) ? new URLSearchParams(location.search) : null;
+  const num = (k, d) => (q && q.has(k) ? parseFloat(q.get(k)) : d);
+  m.position.set(num('px', 0.142), num('py', -0.07), num('pz', 0.04));
   g.add(m);
   g.userData.modelled = true;
+  g.userData.eye = new THREE.Vector3(num('ex', -0.30), num('ey', 1.15), num('ez', -0.22));
   return g;
 }
 export function buildInterior(spec) {
