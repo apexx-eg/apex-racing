@@ -297,9 +297,12 @@ class CameraRig {
       targetLook.copy(car.pos).addScaledVector(f, 26).setY(1.0);
       lerpPos = 16; lerpLook = 16;
     } else if (mode === 'cockpit') {
-      // the modelled interior is a right-hand-drive cabin: sit the eye on its wheel side
-      const lat = car && car.interior && car.interior.userData && car.interior.userData.modelled ? 0.45 : -0.3;
-      targetPos.copy(car.pos).addScaledVector(f, -0.22).addScaledVector(r, lat).setY(1.13);
+      const eye = car && car.interior && car.interior.userData && car.interior.userData.eye;
+      if (eye) {
+        targetPos.copy(car.pos).addScaledVector(f, eye.z).addScaledVector(r, eye.x).setY(eye.y);
+      } else {
+        targetPos.copy(car.pos).addScaledVector(f, -0.22).addScaledVector(r, -0.3).setY(1.13);
+      }
       targetLook.copy(car.pos).addScaledVector(f, 34).setY(1.0);
       lerpPos = 24; lerpLook = 24;
     } else if (mode === 'side') {
