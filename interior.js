@@ -80,9 +80,15 @@ function modelledInterior() {
   const q = (typeof location !== 'undefined' && location.search) ? new URLSearchParams(location.search) : null;
   const num = (k, d) => (q && q.has(k) ? parseFloat(q.get(k)) : d);
   m.position.set(num('px', 0.142), num('py', -0.07), num('pz', 0.04));
+  // header trim: one thin dark bar along the top edge of the windscreen, in the model's own
+  // coordinates (0.015 x 0.02 x 0.44 units = about 5 x 7 x 150 cm once scaled).
+  const barMat = new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide });
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.007, 0.44), barMat);
+  bar.position.set(-0.150, 0.380, 0);
+  m.add(bar);
   g.add(m);
   g.userData.modelled = true;
-  g.userData.eye = new THREE.Vector3(num('ex', -0.30), num('ey', 1.15), num('ez', -0.22));
+  g.userData.eye = new THREE.Vector3(num('ex', -0.30), num('ey', 1.07), num('ez', -0.22));
   return g;
 }
 export function buildInterior(spec) {
