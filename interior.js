@@ -66,19 +66,18 @@ function modelledInterior() {
   geo.setIndex(new THREE.BufferAttribute(INTERIOR_MESH.indices, 1));
   const tex = new THREE.TextureLoader().load('gtr-interior.png');
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.flipY = false;
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, metalness: 0.08, side: THREE.DoubleSide }));
-  // fit the cabin: 1.28 m of headroom, floor at y 0
-  geo.computeBoundingBox();
-  const bb = geo.boundingBox;
-  const k = 1.28 / (bb.max.y - bb.min.y);
-  m.scale.setScalar(k);
-  m.rotation.y = Math.PI; // the model's forward axis is -z
-  m.position.set(0, 0, 0);
+  // the mesh arrives in metres: 1.45 wide, 0.95 tall, 1.74 long. Stretch it to a real cabin.
+  m.scale.set(1.0, 1.02, 1.05);
+  m.rotation.y = Math.PI;              // the model's dash faces -z; the car's forward is +z
+  // NOTE: car.js re-positions this group to (0, 0, -0.55) after buildInterior returns,
+  // so the placement must live on the mesh, not the group.
+  m.position.set(0.0, 0.23, 0.54);
   g.add(m);
   g.userData.modelled = true;
   return g;
 }
-
 export function buildInterior(spec) {
   const id = (spec && spec.id) || 'gtr';
   if (id === 'gtr' && typeof location !== 'undefined' && /[?&]int=model/.test(location.search)) return modelledInterior();
