@@ -889,6 +889,8 @@ body.lang-ar .dr-name, body.lang-ar .dr-sub, body.lang-ar .confirm-car { directi
 }
 .land-stamp { position: absolute; left: 10px; bottom: 8px; z-index: 3; }
 .hint-stamp { color: rgba(190, 210, 235, 0.42); }
+.race-stamp { position: absolute; right: 8px; bottom: 4px; z-index: 4; }
+body.lang-ar .race-stamp { right: auto; left: 8px; }
 
 /* ---- the car strip has to sit on the bottom of what the phone can actually see: 100vh
    includes the browser toolbar on Android, which pushed the strip off the screen ---- */
@@ -1203,6 +1205,7 @@ body.lang-ar .car-arrow.prev { left: max(10px, env(safe-area-inset-left)); right
   <div id="lapFlash" class="lap-flash"></div>
   <div id="driftBox" class="drift-box"><span class="drift-label">DRIFT</span><span id="driftScore" class="drift-score">0</span></div>
   <div id="camLabel" class="cam-label"></div>
+  <div class="build-stamp race-stamp"></div>
 
   <div class="hud-bottom-left">
     <div class="speed-cluster">
@@ -1271,6 +1274,6 @@ body.lang-ar .car-arrow.prev { left: max(10px, env(safe-area-inset-left)); right
   </div>
 </div>
 
-<script src="game.bundle.js?v=d754c22"></script>
+<script src="game.bundle.js?v=77fedcb"></script>
 </body>
 </html>

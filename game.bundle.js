@@ -10911,8 +10911,8 @@ void main() {
         horizon = 726308;
         fogNear = 80;
         fogFar = 760;
-        hemi = 0.2;
-        envInt = 0.25;
+        hemi = 0.62;
+        envInt = 0.45;
       } else if (id === "storm") {
         sun = 1.15;
         sunColor = 15782566;
@@ -10978,7 +10978,7 @@ void main() {
       }
       this.fillSun.intensity = id === "night" ? 0.35 : 0.9;
       if (this.roadMat) {
-        const e = id === "night" ? 0.14 : id === "sunset" ? 0.46 : 0.34;
+        const e = id === "night" ? 0.34 : id === "sunset" ? 0.46 : 0.34;
         this.roadMat.emissive = this.roadMat.emissive || new Kr();
         this.roadMat.emissive.setHex(id === "sunset" ? 3811868 : 2237996);
         this.roadMat.emissiveIntensity = e * 3;
@@ -11379,7 +11379,7 @@ void main() {
         const postMat = new sd({ color: 3752783, roughness: 0.42, metalness: 0.45 });
         const trussMat = new sd({ color: 2831165, roughness: 0.5, metalness: 0.5 });
         const legX = hw + 5.2;
-        const beamY = 8.6;
+        const beamY = 10.4;
         const span = legX * 2;
         for (const sign of [-1, 1]) {
           const post = new Xs(new qs(0.62, beamY, 0.62), postMat);
@@ -11415,7 +11415,7 @@ void main() {
           emissive: 1194603,
           emissiveIntensity: 1.35
         });
-        const bannerGeo = new ma(span * 0.86, 0.95);
+        const bannerGeo = new ma(span * 0.5, 0.85);
         const banner = new Xs(bannerGeo, bannerMat);
         banner.position.set(0, beamY - 0.55, 0.26);
         gantry.add(banner);
@@ -11464,7 +11464,13 @@ void main() {
         const crowd = crowdTexture();
         crowd.anisotropy = this.aniso;
         const sm = t2.sample(Math.floor(t2.N * 0.02));
-        const standMat = new sd({ color: 2831168, roughness: 0.8, metalness: 0.1 });
+        const standMat = new sd({
+          color: 5990005,
+          roughness: 0.8,
+          metalness: 0.1,
+          emissive: 2765632,
+          emissiveIntensity: 0.45
+        });
         const crowdMat = new sd({ map: crowd, roughness: 0.9, metalness: 0 });
         for (const sign of [1]) {
           const base = new Ui(
@@ -17604,7 +17610,7 @@ void main() {
   var CAR_R = 1.1;
   var LAPS = 3;
   var SAVE_KEY = "dustline.save.v1";
-  var BUILD = "d754c22";
+  var BUILD = "77fedcb";
   var BUILD_NO = 8;
   window.__dlT = { boot: performance.now(), firstFrame: null, garage: null };
   var CREDIT_BASE = 400;
@@ -19753,6 +19759,7 @@ void main() {
       return { s: lineS - (14 + row * 11) / t2.totalLength, lateral: col * 2.7 };
     }
     startRace() {
+      this.stampBuild();
       if (this.mode === "challenge") {
         const c2 = challengeById(this.challengeId);
         if (this.mapId !== c2.map) this.setMap(c2.map);
