@@ -17383,7 +17383,7 @@ void main() {
   var CAR_R = 1.1;
   var LAPS = 3;
   var SAVE_KEY = "dustline.save.v1";
-  var BUILD = "9faf490";
+  var BUILD = "66f9424";
   var BUILD_NO = 8;
   window.__dlT = { boot: performance.now(), firstFrame: null, garage: null };
   var CREDIT_BASE = 400;
@@ -19751,6 +19751,16 @@ void main() {
         if (this.nitroOn && !this.nitroPrev) this.audio.whoosh();
         this.nitroPrev = this.nitroOn;
         this.car.update(H, cmd, { mu: this.mu(), offTrack: this.car.surface === "grass" });
+        if (mode === "race" && !this.autopilot && Math.abs(cmd.steer) < 0.06 && Math.abs(this.car.vLong) > 7) {
+          const pr2 = this.track.project(this.car.pos, this.hint);
+          this.hint = pr2.index;
+          const t2 = pr2.tangent;
+          const roadYaw = Math.atan2(t2.x, t2.z);
+          let err = wrapAngle2(roadYaw - this.car.yaw);
+          if (this.car.vLong < 0) err = wrapAngle2(err + Math.PI);
+          const want = clamp3(err * 2, -0.55, 0.55);
+          this.car.yawRate += (want - this.car.yawRate) * (1 - Math.exp(-7 * H));
+        }
         this.stepRivals(H, mode);
         if (mode === "hold") {
           this.car.vel.set(0, 0, 0);
