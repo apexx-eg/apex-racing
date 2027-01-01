@@ -16612,7 +16612,9 @@ void main() {
       };
       const R = 13;
       const H = 6.5;
-      const floor = new Xs(new ma(R * 2, R * 2), M2.floor);
+      this.scene.background = new Kr(725272);
+      this.scene.fog = new Ql(725272, 16, 44);
+      const floor = new Xs(new ma(R * 5, R * 5), M2.floor);
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       this.addStatic(floor);
@@ -17381,7 +17383,7 @@ void main() {
   var CAR_R = 1.1;
   var LAPS = 3;
   var SAVE_KEY = "dustline.save.v1";
-  var BUILD = "035ff1a";
+  var BUILD = "9faf490";
   var BUILD_NO = 8;
   window.__dlT = { boot: performance.now(), firstFrame: null, garage: null };
   var CREDIT_BASE = 400;

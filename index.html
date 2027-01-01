@@ -940,9 +940,11 @@ body.lang-ar .dr-name, body.lang-ar .dr-sub, body.lang-ar .confirm-car { directi
 .gl-box p { margin: 0 0 18px; font-size: 12.5px; line-height: 1.7; color: #9fb2c9; }
 .gl-why { margin-top: 14px; font-size: 10px; color: #5c6d86; letter-spacing: 0.08em; }
 
-/* left is previous and right is next, in both languages: he asked for it plainly */
+/* left is previous and right is next, in both languages, and the chevron is an SVG path
+   drawn from the action so no font or RTL rule can flip it */
 body.lang-ar .car-arrow.next { right: max(10px, env(safe-area-inset-right)); left: auto; }
 body.lang-ar .car-arrow.prev { left: max(10px, env(safe-area-inset-left)); right: auto; }
+.car-arrow svg { display: block; pointer-events: none; }
 
 /* the garage has no driving pads: they only exist while a race is running */
 .garage ~ .touch-ui, body.in-garage #touch { display: none; }
@@ -1043,8 +1045,12 @@ body.lang-ar .car-arrow.prev { left: max(10px, env(safe-area-inset-left)); right
   <div id="walkHint" class="walk-hint">DRAG AROUND THE CAR</div>
   <button id="walkClose" class="walk-close" title="Close">&#10005;</button>
 
-  <button id="carPrev" class="car-arrow prev" aria-label="Previous car">&#10094;</button>
-  <button id="carNext" class="car-arrow next" aria-label="Next car">&#10095;</button>
+  <button id="carPrev" class="car-arrow prev" aria-label="Previous car">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 4 L7 12 L15 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <button id="carNext" class="car-arrow next" aria-label="Next car">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 4 L17 12 L9 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
   <div id="carPos" class="car-pos" dir="ltr">1 / 1</div>
   <div class="perf-line" id="perfLine"></div>
 
@@ -1265,6 +1271,6 @@ body.lang-ar .car-arrow.prev { left: max(10px, env(safe-area-inset-left)); right
   </div>
 </div>
 
-<script src="game.bundle.js?v=035ff1a"></script>
+<script src="game.bundle.js?v=9faf490"></script>
 </body>
 </html>
