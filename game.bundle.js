@@ -10499,7 +10499,7 @@
   }
   function asphaltTexture() {
     return canvasTex(512, 512, (ctx, w, h2) => {
-      ctx.fillStyle = "#9aa2ab";
+      ctx.fillStyle = "#8b939c";
       ctx.fillRect(0, 0, w, h2);
       for (let i = 0; i < 900; i++) {
         const g2 = 120 + Math.random() * 60;
@@ -10699,6 +10699,21 @@ uniform vec3 sunColor;
 uniform float sunPower;
 uniform float skyPower;
 uniform float sunDisc;
+uniform float cloudAmt;
+uniform vec3 cloudTint;
+float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i), b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0)), d = hash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { v += a * vnoise(p); p *= 2.03; a *= 0.5; }
+  return v;
+}
 void main() {
   // vWorld is a point on a 2400 m sphere that sits over the car, so normalizing it
   // measures the angle from the world origin, not from the eye. That skew was why
@@ -10721,6 +10736,18 @@ void main() {
   col += sunColor * pow(sd, 120.0) * 0.8 * sunDisc;
   float disc = smoothstep(0.9976, 0.9984, sd) * sunDisc;
   col = mix(col, vec3(1.0, 0.985, 0.94), disc);
+  // clouds: the reference sky is full of them, and a bare gradient is the single biggest
+  // reason a sky reads as "game" instead of "place"
+  if (cloudAmt > 0.001 && dir.y > 0.0) {
+    vec2 cp = dir.xz / max(dir.y + 0.10, 0.10) * 0.55;
+    float n = fbm(cp * 1.0) * 0.65 + fbm(cp * 2.7 + 11.0) * 0.35;
+    float cover = smoothstep(0.52 - cloudAmt * 0.22, 0.86, n);
+    cover *= smoothstep(0.0, 0.16, dir.y);
+    // a lit edge where the sun is behind the cloud
+    float lit = pow(sd, 6.0) * 0.55;
+    vec3 cc = mix(cloudTint, cloudTint * 1.25 + sunColor * 0.35, lit);
+    col = mix(col, cc, cover * clamp(cloudAmt, 0.0, 1.0));
+  }
   if (dir.y < 0.0) col = mix(horizonColor * 0.92, horizonColor * 0.55, clamp(-dir.y * 2.0, 0.0, 1.0));
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -10944,8 +10971,8 @@ void main() {
         horizon = 1714498;
         fogNear = 80;
         fogFar = 760;
-        hemi = 0.62;
-        envInt = 0.55;
+        hemi = 0.34;
+        envInt = 0.4;
       } else if (id === "storm") {
         sun = 2.2;
         sunColor = 16769200;
@@ -11016,7 +11043,19 @@ void main() {
         this.roadMat.emissive.setHex(id === "sunset" ? 3811868 : 2237996);
         this.roadMat.emissiveIntensity = e * 3;
       }
-      if (this.skyMat) this.skyMat.uniforms.sunDisc.value = id === "day" || id === "sunset" ? 1 : 0;
+      if (this.skyMat) {
+        this.skyMat.uniforms.sunDisc.value = id === "day" || id === "sunset" ? 1 : 0;
+        const CLOUD = {
+          day: [0.72, 16777215],
+          sunset: [0.62, 16767408],
+          cloudy: [1, 14673646],
+          rain: [0.98, 11056320],
+          night: [0.42, 2766160],
+          storm: [0.95, 14203790]
+        }[id] || [0.5, 16777215];
+        this.skyMat.uniforms.cloudAmt.value = CLOUD[0];
+        this.skyMat.uniforms.cloudTint.value.setHex(CLOUD[1]);
+      }
       if (this.postMat) {
         const u2 = this.postMat.uniforms;
         const G = {
@@ -11024,7 +11063,7 @@ void main() {
           sunset: { exp: 1.24, con: 1.16, sat: 1.34, bloom: 0.68, vig: 0.2, sh: [0.88, 0.9, 1.1], hi: [1.16, 1.03, 0.86] },
           cloudy: { exp: 1.34, con: 1.02, sat: 1.12, bloom: 0.36, vig: 0.1, sh: [0.96, 1, 1.06], hi: [1.06, 1.05, 1.02] },
           rain: { exp: 1.28, con: 1.1, sat: 1.18, bloom: 0.48, vig: 0.14, sh: [0.9, 0.97, 1.12], hi: [1.05, 1.05, 1.08] },
-          night: { exp: 1.34, con: 1.08, sat: 1.16, bloom: 0.72, vig: 0.28, sh: [0.86, 0.94, 1.16], hi: [1.1, 1.06, 1] },
+          night: { exp: 1.16, con: 1.12, sat: 1.16, bloom: 0.72, vig: 0.3, sh: [0.86, 0.94, 1.16], hi: [1.1, 1.06, 1] },
           storm: { exp: 1.3, con: 1.06, sat: 1.28, bloom: 0.42, vig: 0.12, sh: [1.04, 0.98, 0.88], hi: [1.14, 1.02, 0.86] }
         }[id] || { exp: 1.05, con: 1, sat: 1, bloom: 0.42, vig: 0.32, sh: [1, 1, 1], hi: [1, 1, 1] };
         u2.exposure.value = G.exp;
@@ -11074,8 +11113,8 @@ void main() {
       if (this.roadMat) {
         const wet = id === "rain";
         if (!this.roadMat.emissiveMap) this.roadMat.emissiveMap = this.roadMat.map;
-        const roadFloor = { day: 0.08, sunset: 0.08, cloudy: 0.12, rain: 0.1, night: 0.04, storm: 0.12 }[id] || 0.1;
-        this.roadMat.emissive.setHex(id === "sunset" ? 6967344 : id === "night" ? 4873338 : 9411238);
+        const roadFloor = { day: 0.05, sunset: 0.05, cloudy: 0.06, rain: 0.05, night: 0.03, storm: 0.06 }[id] || 0.06;
+        this.roadMat.emissive.setHex(id === "sunset" ? 6967344 : id === "night" ? 4213336 : 10132122);
         this.roadMat.emissiveIntensity = roadFloor;
         if (this.groundMat) {
           if (!this.groundMat.emissiveMap) this.groundMat.emissiveMap = this.groundMat.map;
@@ -11242,7 +11281,9 @@ void main() {
           horizonColor: { value: this.horizon },
           sunColor: { value: this.sunColor },
           sunPower: { value: 900 },
-          sunDisc: { value: 1 }
+          sunDisc: { value: 1 },
+          cloudAmt: { value: 0.4 },
+          cloudTint: { value: new Kr(16777215) }
         }
       });
       this.sky = new Xs(geo, this.skyMat);
@@ -11303,7 +11344,7 @@ void main() {
       this.scene.add(sun);
       this.scene.add(sun.target);
       this.sun = sun;
-      const hemi = new qd(13425128, 4870208, 0.62);
+      const hemi = new qd(14212838, 4870208, 0.62);
       this.scene.add(hemi);
       this.hemi = hemi;
       const fill = new ap(8956671, 0.35);
@@ -17716,7 +17757,7 @@ void main() {
   var CAR_R = 1.1;
   var LAPS = 3;
   var SAVE_KEY = "dustline.save.v1";
-  var BUILD = "a56a036";
+  var BUILD = "b9ab836";
   var BUILD_NO = 8;
   window.__dlT = { boot: performance.now(), firstFrame: null, garage: null };
   var CREDIT_BASE = 400;
