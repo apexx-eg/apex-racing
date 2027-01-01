@@ -7159,6 +7159,15 @@
       return void 0 === t2.interleavedBuffers && (t2.interleavedBuffers = {}), void 0 === t2.interleavedBuffers[this.data.uuid] && (t2.interleavedBuffers[this.data.uuid] = this.data.toJSON(t2)), { isInterleavedBufferAttribute: true, itemSize: this.itemSize, data: this.data.uuid, offset: this.offset, normalized: this.normalized };
     }
   };
+  var rc = class extends ts {
+    constructor(t2) {
+      super(), this.isSpriteMaterial = true, this.type = "SpriteMaterial", this.color = new Kr(16777215), this.map = null, this.alphaMap = null, this.rotation = 0, this.sizeAttenuation = true, this.transparent = true, this.fog = true, this.setValues(t2);
+    }
+    copy(t2) {
+      return super.copy(t2), this.color.copy(t2.color), this.map = t2.map, this.alphaMap = t2.alphaMap, this.rotation = t2.rotation, this.sizeAttenuation = t2.sizeAttenuation, this.fog = t2.fog, this;
+    }
+  };
+  var sc;
   var ac = new Ui();
   var oc = new Ui();
   var lc = new Ui();
@@ -7171,6 +7180,34 @@
   var fc = new ti();
   var gc = new ti();
   var _c = new ti();
+  var vc = class extends Nr {
+    constructor(t2 = new rc()) {
+      if (super(), this.isSprite = true, this.type = "Sprite", void 0 === sc) {
+        sc = new As();
+        const t3 = new Float32Array([-0.5, -0.5, 0, 0, 0, 0.5, -0.5, 0, 1, 0, 0.5, 0.5, 0, 1, 1, -0.5, 0.5, 0, 0, 1]), e = new ec(t3, 5);
+        sc.setIndex([0, 1, 2, 0, 2, 3]), sc.setAttribute("position", new ic(e, 3, 0, false)), sc.setAttribute("uv", new ic(e, 2, 3, false));
+      }
+      this.geometry = sc, this.material = t2, this.center = new ti(0.5, 0.5);
+    }
+    raycast(t2, e) {
+      null === t2.camera && console.error('THREE.Sprite: "Raycaster.camera" needs to be set in order to raycast against sprites.'), oc.setFromMatrixScale(this.matrixWorld), uc.copy(t2.camera.matrixWorld), this.modelViewMatrix.multiplyMatrices(t2.camera.matrixWorldInverse, this.matrixWorld), lc.setFromMatrixPosition(this.modelViewMatrix), t2.camera.isPerspectiveCamera && false === this.material.sizeAttenuation && oc.multiplyScalar(-lc.z);
+      const n = this.material.rotation;
+      let i, r;
+      0 !== n && (r = Math.cos(n), i = Math.sin(n));
+      const s = this.center;
+      xc(dc.set(-0.5, -0.5, 0), lc, s, oc, i, r), xc(pc.set(0.5, -0.5, 0), lc, s, oc, i, r), xc(mc.set(0.5, 0.5, 0), lc, s, oc, i, r), fc.set(0, 0), gc.set(1, 0), _c.set(1, 1);
+      let a = t2.ray.intersectTriangle(dc, pc, mc, false, ac);
+      if (null === a && (xc(pc.set(-0.5, 0.5, 0), lc, s, oc, i, r), gc.set(0, 1), a = t2.ray.intersectTriangle(dc, mc, pc, false, ac), null === a)) return;
+      const o = t2.ray.origin.distanceTo(ac);
+      o < t2.near || o > t2.far || e.push({ distance: o, point: ac.clone(), uv: jr.getInterpolation(ac, dc, pc, mc, fc, gc, _c, new ti()), face: null, object: this });
+    }
+    copy(t2, e) {
+      return super.copy(t2, e), void 0 !== t2.center && this.center.copy(t2.center), this.material = t2.material, this;
+    }
+  };
+  function xc(t2, e, n, i, r, s) {
+    cc.subVectors(t2, n).addScalar(0.5).multiply(i), void 0 !== r ? (hc.x = s * cc.x - r * cc.y, hc.y = r * cc.x + s * cc.y) : hc.copy(cc), t2.copy(e), t2.x += hc.x, t2.y += hc.y, t2.applyMatrix4(uc);
+  }
   var yc = new Ui();
   var Mc = new Ui();
   var bc = new Ui();
@@ -10661,13 +10698,16 @@ uniform float sunPower;
 void main() {
   vec3 dir = normalize(vWorld);
   float up = clamp(dir.y, 0.0, 1.0);
-  float t = pow(up, 0.55);
+  // a wide, visible falloff from the horizon colour to the zenith colour, plus a hot band
+  // sitting on the horizon so the sky reads as depth rather than a flat field of colour
+  float t = pow(up, 0.32);
   vec3 col = mix(horizonColor, topColor, t);
+  col += horizonColor * pow(1.0 - up, 6.0) * 0.35;
   float sd = max(dot(dir, normalize(sunDir)), 0.0);
   col += sunColor * pow(sd, sunPower) * 1.6;
   col += sunColor * pow(sd, 9.0) * 0.30;
   col = mix(col, horizonColor * 1.04, pow(1.0 - up, 7.0) * 0.7);
-  if (dir.y < 0.0) col = mix(horizonColor, vec3(0.05, 0.06, 0.07), clamp(-dir.y * 3.0, 0.0, 1.0));
+  if (dir.y < 0.0) col = mix(horizonColor * 0.92, horizonColor * 0.55, clamp(-dir.y * 2.0, 0.0, 1.0));
   gl_FragColor = vec4(col, 1.0);
 }`;
   var POST_VERT = `
@@ -10767,6 +10807,7 @@ void main() {
       this.zenith = new Kr(1919891);
       this.sunColor = new Kr(16770749);
       this.buildSky();
+      this.buildSunSprite();
       this.buildLights();
       this.mapGroups = {};
       this.colList = [];
@@ -10857,25 +10898,34 @@ void main() {
         hemi = 0.55;
         envInt = 0.6;
       } else if (id === "sunset") {
-        sun = 2.9;
-        sunColor = 16756851;
-        top = 3352156;
+        sun = 3.4;
+        sunColor = 16758903;
+        top = 2891856;
         horizon = 16751189;
-        fogNear = 140;
-        fogFar = 1150;
-        hemi = 0.5;
-        envInt = 0.9;
-        this.sunDir.set(-0.9, 0.16, 0.45).normalize();
+        fogNear = 240;
+        fogFar = 1600;
+        hemi = 1.6;
+        envInt = 1.3;
+        this.sunDir.set(-0.86, 0.3, 0.42).normalize();
         this.sun.position.copy(this.sunDir).multiplyScalar(160);
+      } else if (id === "rain") {
+        sun = 1.1;
+        sunColor = 12899040;
+        top = 2831682;
+        horizon = 5596015;
+        fogNear = 90;
+        fogFar = 700;
+        hemi = 0.95;
+        envInt = 0.9;
       } else if (id === "cloudy") {
-        sun = 1.45;
-        sunColor = 14673647;
-        top = 7175308;
-        horizon = 11450820;
-        fogNear = 130;
-        fogFar = 950;
-        hemi = 0.8;
-        envInt = 0.85;
+        sun = 2.1;
+        sunColor = 15002611;
+        top = 6254720;
+        horizon = 11977163;
+        fogNear = 180;
+        fogFar = 1200;
+        hemi = 1.45;
+        envInt = 1.1;
         this.sunDir.set(-0.45, 0.42, 0.79).normalize();
         this.sun.position.copy(this.sunDir).multiplyScalar(160);
       }
@@ -10894,9 +10944,77 @@ void main() {
         this.sun.intensity = sun;
         this.sun.color.copy(this.sunColor);
       }
+      if (!this.fillSun) {
+        this.fillSun = new ap(14214386, 0);
+        this.fillSun.position.set(60, 70, -90);
+        this.fillSun.castShadow = false;
+        this.scene.add(this.fillSun);
+      }
+      this.fillSun.intensity = id === "night" ? 0.35 : 0.9;
+      if (this.roadMat) {
+        const e = id === "night" ? 0.06 : id === "sunset" ? 0.2 : 0.12;
+        this.roadMat.emissive = this.roadMat.emissive || new Kr();
+        this.roadMat.emissive.setHex(id === "sunset" ? 3811868 : 2237996);
+        this.roadMat.emissiveIntensity = e * 3;
+      }
       if (this.hemi) this.hemi.intensity = hemi;
       this.scene.environmentIntensity = envInt;
       this.setHeadlights(id === "night" || id === "storm");
+      this.setRain(id === "rain");
+      this.placeSunSprite(id === "sunset" || id === "day" || id === "cloudy", id === "sunset" ? 420 : 260);
+      if (this.roadMat) {
+        const wet = id === "rain";
+        this.roadMat.roughness = wet ? 0.34 : 0.92;
+        this.roadMat.metalness = wet ? 0.22 : 0.02;
+        this.roadMat.color.setHex(wet ? 9082790 : 16777215);
+        this.roadMat.envMapIntensity = wet ? 1.35 : id === "night" ? 0.55 : 0.95;
+        this.roadMat.needsUpdate = true;
+      }
+    }
+    // rain: a few hundred short streaks in a box around the camera, recycled every frame. One
+    // draw call, no texture, no per-drop object.
+    setRain(on) {
+      if (!this.rain) {
+        const COUNT = 700;
+        const pos = new Float32Array(COUNT * 3);
+        for (let i = 0; i < COUNT; i++) {
+          pos[i * 3] = (Math.random() - 0.5) * 60;
+          pos[i * 3 + 1] = Math.random() * 24;
+          pos[i * 3 + 2] = (Math.random() - 0.5) * 60;
+        }
+        const geo = new As();
+        geo.setAttribute("position", new cs(pos, 3));
+        const mat2 = new Mh({
+          color: 12374760,
+          size: 0.13,
+          sizeAttenuation: true,
+          transparent: true,
+          opacity: 0.55,
+          depthWrite: false
+        });
+        this.rain = new wh(geo, mat2);
+        this.rain.frustumCulled = false;
+        this.rain.visible = false;
+        this.scene.add(this.rain);
+        this.rainVel = 26;
+      }
+      this.rain.visible = !!on;
+    }
+    stepRain(dt2) {
+      if (!this.rain || !this.rain.visible) return;
+      const p2 = this.rain.geometry.attributes.position;
+      const arr = p2.array;
+      const cx = this.camera.position.x, cy = this.camera.position.y, cz = this.camera.position.z;
+      const fall = this.rainVel * dt2;
+      for (let i = 0; i < arr.length; i += 3) {
+        arr[i + 1] -= fall;
+        if (arr[i + 1] < cy - 6) {
+          arr[i + 1] = cy + 18 + Math.random() * 6;
+          arr[i] = cx + (Math.random() - 0.5) * 60;
+          arr[i + 2] = cz + (Math.random() - 0.5) * 60;
+        }
+      }
+      p2.needsUpdate = true;
     }
     // two spotlights that ride with the car so the road edge stays visible after dark
     setHeadlights(on) {
@@ -10944,6 +11062,32 @@ void main() {
         this.sun.intensity = k.sunIntensity != null ? k.sunIntensity : 3.35;
         this.sun.color.copy(this.sunColor);
       }
+    }
+    buildSunSprite() {
+      const c2 = document.createElement("canvas");
+      c2.width = c2.height = 128;
+      const ctx = c2.getContext("2d");
+      const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+      g.addColorStop(0, "rgba(255,248,232,1)");
+      g.addColorStop(0.18, "rgba(255,214,160,0.95)");
+      g.addColorStop(0.45, "rgba(255,150,80,0.35)");
+      g.addColorStop(1, "rgba(255,120,60,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new Uh(c2);
+      tex.colorSpace = qe;
+      const mat2 = new rc({ map: tex, transparent: true, depthWrite: false, depthTest: false, blending: _ });
+      this.sunSprite = new vc(mat2);
+      this.sunSprite.scale.setScalar(320);
+      this.sunSprite.renderOrder = -1;
+      this.scene.add(this.sunSprite);
+    }
+    placeSunSprite(visible, size) {
+      if (!this.sunSprite) return;
+      this.sunSprite.visible = !!visible;
+      if (!visible) return;
+      this.sunSprite.scale.setScalar(size);
+      this.sunSprite.position.copy(this.sunDir).normalize().multiplyScalar(2e3);
     }
     buildSky() {
       const geo = new Zu(2400, 32, 20);
@@ -11068,6 +11212,7 @@ void main() {
           polygonOffsetFactor: -2,
           polygonOffsetUnits: -2
         });
+        this.roadMat = m;
         const mesh = new Xs(g, m);
         mesh.receiveShadow = true;
         mesh.renderOrder = 1;
@@ -11371,7 +11516,7 @@ void main() {
       leaves.receiveShadow = true;
       const m = new cr();
       const q = new Ii();
-      const sc = new Ui();
+      const sc2 = new Ui();
       let placed = 0, guard = 0;
       while (placed < TREES && guard < TREES * 60) {
         guard++;
@@ -11381,10 +11526,10 @@ void main() {
         if (!farFromTrack(x, z, WALL_OFFSET + 9)) continue;
         const s = 0.7 + Math.random() * 0.9;
         q.setFromAxisAngle(new Ui(0, 1, 0), Math.random() * Math.PI);
-        sc.set(s, s * (0.85 + Math.random() * 0.4), s);
-        m.compose(new Ui(x, 1.6 * s, z), q, sc);
+        sc2.set(s, s * (0.85 + Math.random() * 0.4), s);
+        m.compose(new Ui(x, 1.6 * s, z), q, sc2);
         trunks.setMatrixAt(placed, m);
-        m.compose(new Ui(x, 5 * s, z), q, sc);
+        m.compose(new Ui(x, 5 * s, z), q, sc2);
         leaves.setMatrixAt(placed, m);
         placed++;
       }
@@ -11456,8 +11601,8 @@ void main() {
           if (!farFromTrack(x, z, WALL_OFFSET + 7)) continue;
           const sx = 1.6 + Math.random() * 5.5;
           q.setFromAxisAngle(new Ui(0, 1, 0), Math.random() * Math.PI);
-          sc.set(sx, sx * (0.6 + Math.random() * 0.8), sx * (0.8 + Math.random() * 0.5));
-          m.compose(new Ui(x, sx * 0.35, z), q, sc);
+          sc2.set(sx, sx * (0.6 + Math.random() * 0.8), sx * (0.8 + Math.random() * 0.5));
+          m.compose(new Ui(x, sx * 0.35, z), q, sc2);
           rocks.setMatrixAt(ri++, m);
         }
         rocks.count = ri;
@@ -11485,7 +11630,7 @@ void main() {
       const group = new Wl();
       const m = new cr();
       const q = new Ii();
-      const sc = new Ui();
+      const sc2 = new Ui();
       const up = new Ui(0, 1, 0);
       const one = new Ui(1, 1, 1);
       const turn = new Ui();
@@ -11556,8 +11701,8 @@ void main() {
           const x = sm.position.x + sm.right.x * off;
           const z = sm.position.z + sm.right.z * off;
           q.setFromAxisAngle(up, k * 1.7);
-          sc.set(s, s * 0.72, s * 0.9);
-          m.compose(new Ui(x, s * 0.3, z), q, sc);
+          sc2.set(s, s * 0.72, s * 0.9);
+          m.compose(new Ui(x, s * 0.3, z), q, sc2);
           rocks.setMatrixAt(ri++, m);
           this.addCollider(idx, x, z, Math.min(0.85, s * 0.55));
         }
@@ -11584,8 +11729,8 @@ void main() {
           const x = sm.position.x + sm.right.x * off;
           const z = sm.position.z + sm.right.z * off;
           q.setFromAxisAngle(up, Math.atan2(sm.tangent.x, sm.tangent.z));
-          sc.set(wdt, hgt, dep);
-          m.compose(new Ui(x, hgt / 2, z), q, sc);
+          sc2.set(wdt, hgt, dep);
+          m.compose(new Ui(x, hgt / 2, z), q, sc2);
           boxes.setMatrixAt(bi2++, m);
         }
         boxes.count = bi2;
@@ -11716,6 +11861,7 @@ void main() {
       this.renderer.render(this.postScene, this.postCam);
     }
     render(speedFactor) {
+      this.stepRain(this._rainDt || 0.016);
       if (this.quality === 0) {
         this.renderer.setRenderTarget(null);
         this.renderer.render(this.scene, this.camera);
@@ -17010,6 +17156,7 @@ void main() {
     "DAY": "\u0646\u0647\u0627\u0631",
     "SUNSET": "\u063A\u0631\u0648\u0628",
     "CLOUDY": "\u063A\u064A\u0648\u0645",
+    "RAIN": "\u0645\u0637\u0631",
     "NIGHT": "\u0644\u064A\u0644",
     "SANDSTORM": "\u0639\u0627\u0635\u0641\u0629 \u062A\u0631\u0627\u0628",
     // ---- garage and tabs
@@ -17410,7 +17557,7 @@ void main() {
   var CAR_R = 1.1;
   var LAPS = 3;
   var SAVE_KEY = "dustline.save.v1";
-  var BUILD = "2370533";
+  var BUILD = "6658a59";
   var BUILD_NO = 8;
   window.__dlT = { boot: performance.now(), firstFrame: null, garage: null };
   var CREDIT_BASE = 400;
@@ -17479,7 +17626,7 @@ void main() {
     }
     if (s.maps.circuit.best == null && typeof s.bestLap === "number") s.maps.circuit.best = s.bestLap;
     if (!MAPS.some((m) => m.id === s.map)) s.map = MAPS[0].id;
-    if (!["day", "sunset", "cloudy", "night", "storm"].includes(s.weather)) s.weather = "day";
+    if (!["day", "sunset", "cloudy", "rain", "night", "storm"].includes(s.weather)) s.weather = "day";
     if (typeof s.carScroll !== "number" || !isFinite(s.carScroll)) s.carScroll = 0;
     if (!s.ghosts || typeof s.ghosts !== "object") s.ghosts = {};
     for (const id of Object.keys(s.ghosts)) {
@@ -18505,7 +18652,7 @@ void main() {
     }
     // day, night and sandstorm share one map: only light, fog and the headlights change
     setWeather(id) {
-      if (!["day", "sunset", "cloudy", "night", "storm"].includes(id)) return false;
+      if (!["day", "sunset", "cloudy", "rain", "night", "storm"].includes(id)) return false;
       this.weather = id;
       this.save.weather = id;
       this.persist();
@@ -18531,11 +18678,11 @@ void main() {
         }
         const sx = (w - pad * 2) / Math.max(1, maxX - minX);
         const sz = (h2 - pad * 2) / Math.max(1, maxZ - minZ);
-        const sc = Math.min(sx, sz);
-        const ox = pad + (w - pad * 2 - (maxX - minX) * sc) / 2;
-        const oz = pad + (h2 - pad * 2 - (maxZ - minZ) * sc) / 2;
+        const sc2 = Math.min(sx, sz);
+        const ox = pad + (w - pad * 2 - (maxX - minX) * sc2) / 2;
+        const oz = pad + (h2 - pad * 2 - (maxZ - minZ) * sc2) / 2;
         this._mmFor = t2;
-        this._mm = { minX, minZ, sc, ox, oz, w, h: h2 };
+        this._mm = { minX, minZ, sc: sc2, ox, oz, w, h: h2 };
       }
       const m = this._mm;
       const ctx = c2.getContext("2d");
@@ -19398,7 +19545,7 @@ void main() {
       }
       const wr2 = $2("weatherRow");
       if (wr2) {
-        const list2 = [["day", "DAY"], ["sunset", "SUNSET"], ["cloudy", "CLOUDY"], ["night", "NIGHT"], ["storm", "SANDSTORM"]];
+        const list2 = [["day", "DAY"], ["sunset", "SUNSET"], ["cloudy", "CLOUDY"], ["rain", "RAIN"], ["night", "NIGHT"], ["storm", "SANDSTORM"]];
         wr2.innerHTML = list2.map(([id, label]) => `<button class="weather-btn ${id === this.weather ? "active" : ""}" data-weather="${id}">${label}</button>`).join("");
         for (const b of wr2.querySelectorAll(".weather-btn")) b.onclick = () => this.setWeather(b.dataset.weather);
       }
