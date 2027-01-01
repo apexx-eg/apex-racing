@@ -10739,6 +10739,10 @@ uniform float exposure;
 uniform float flash;
 uniform sampler2D tBloom;
 uniform float bloom;
+uniform float contrast;
+uniform float sat;
+uniform vec3 shadowTint;
+uniform vec3 highTint;
 
 vec3 aces(vec3 x) {
   const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
@@ -10769,6 +10773,14 @@ void main() {
   col += texture2D(tBloom, vUv).rgb * bloom;
   col = aces(col);
   col = toSRGB(col);
+  // the grade: contrast first, then split toning (cool shadows, warm highlights), then
+  // saturation. This is what makes a frame look photographed instead of rendered flat.
+  col = (col - 0.5) * contrast + 0.5;
+  float lum = clamp(dot(col, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
+  col *= mix(shadowTint, highTint, smoothstep(0.04, 0.82, lum));
+  float grey = dot(col, vec3(0.299, 0.587, 0.114));
+  col = mix(vec3(grey), col, sat);
+  col = clamp(col, 0.0, 1.0);
   col = mix(col, vec3(1.0), flash * 0.85);
   float v = smoothstep(0.35, 1.15, dist * 1.35);
   col *= 1.0 - vignette * v;
@@ -10985,6 +10997,40 @@ void main() {
         this.roadMat.emissiveIntensity = e * 3;
       }
       if (this.skyMat) this.skyMat.uniforms.sunDisc.value = id === "day" || id === "sunset" ? 1 : 0;
+      if (this.postMat) {
+        const u2 = this.postMat.uniforms;
+        const G = {
+          day: { exp: 1.14, con: 1.2, sat: 1.16, bloom: 0.5, vig: 0.3, sh: [0.88, 0.95, 1.1], hi: [1.06, 1.02, 0.94] },
+          sunset: { exp: 1.1, con: 1.3, sat: 1.26, bloom: 0.66, vig: 0.42, sh: [0.8, 0.86, 1.14], hi: [1.16, 1.02, 0.84] },
+          cloudy: { exp: 1.08, con: 1.12, sat: 0.94, bloom: 0.34, vig: 0.3, sh: [0.94, 0.98, 1.06], hi: [1.04, 1.04, 1.02] },
+          rain: { exp: 1.06, con: 1.22, sat: 1.04, bloom: 0.46, vig: 0.4, sh: [0.84, 0.94, 1.16], hi: [1.04, 1.04, 1.08] },
+          night: { exp: 1.1, con: 1.26, sat: 1.1, bloom: 0.78, vig: 0.52, sh: [0.72, 0.84, 1.24], hi: [1.1, 1.06, 1] },
+          storm: { exp: 1.08, con: 1.18, sat: 1.1, bloom: 0.4, vig: 0.36, sh: [1.02, 0.94, 0.84], hi: [1.1, 1, 0.86] }
+        }[id] || { exp: 1.05, con: 1, sat: 1, bloom: 0.42, vig: 0.32, sh: [1, 1, 1], hi: [1, 1, 1] };
+        u2.exposure.value = G.exp;
+        u2.contrast.value = G.con;
+        u2.sat.value = G.sat;
+        u2.bloom.value = G.bloom;
+        u2.vignette.value = G.vig;
+        u2.shadowTint.value.setRGB(G.sh[0], G.sh[1], G.sh[2]);
+        u2.highTint.value.setRGB(G.hi[0], G.hi[1], G.hi[2]);
+      }
+      if (this.wallMats) {
+        const glow = {
+          day: [1916774, 0.22],
+          sunset: [5909008, 0.42],
+          cloudy: [2371644, 0.16],
+          rain: [1717072, 0.34],
+          night: [2772879, 0.85],
+          storm: [6965790, 0.3]
+        }[id] || [2109504, 0.2];
+        for (const m of this.wallMats) {
+          if (!m.emissiveMap) m.emissiveMap = m.map;
+          m.emissive.setHex(glow[0]);
+          m.emissiveIntensity = glow[1];
+          m.needsUpdate = true;
+        }
+      }
       if (this.hemi) this.hemi.intensity = hemi;
       this.scene.environmentIntensity = envInt;
       this.setHeadlights(id === "night" || id === "storm");
@@ -10992,10 +11038,11 @@ void main() {
       this.placeSunSprite(false, 0);
       if (this.roadMat) {
         const wet = id === "rain";
-        this.roadMat.roughness = wet ? 0.34 : 0.92;
-        this.roadMat.metalness = wet ? 0.22 : 0.02;
+        const gloss = id === "day" || id === "sunset";
+        this.roadMat.roughness = wet ? 0.34 : gloss ? 0.58 : 0.8;
+        this.roadMat.metalness = wet ? 0.22 : gloss ? 0.16 : 0.06;
         this.roadMat.color.setHex(wet ? 13161182 : 16777215);
-        this.roadMat.envMapIntensity = wet ? 1.35 : id === "night" ? 0.55 : 0.95;
+        this.roadMat.envMapIntensity = wet ? 1.35 : id === "night" ? 0.7 : gloss ? 1.3 : 1.05;
         this.roadMat.needsUpdate = true;
       }
     }
@@ -11323,6 +11370,7 @@ void main() {
           g2.setIndex(idx);
           g2.computeVertexNormals();
           const m = new sd({ map: wallTex, roughness: 0.7, metalness: 0.05, side: p });
+          (this.wallMats = this.wallMats || []).push(m);
           const mesh = new Xs(g2, m);
           mesh.castShadow = true;
           mesh.receiveShadow = true;
@@ -11814,7 +11862,11 @@ void main() {
           exposure: { value: 1.05 },
           flash: { value: 0 },
           tBloom: { value: null },
-          bloom: { value: IS_MOBILE ? 0.42 : 0.55 }
+          bloom: { value: IS_MOBILE ? 0.42 : 0.55 },
+          contrast: { value: 1 },
+          sat: { value: 1 },
+          shadowTint: { value: new Kr(1, 1, 1) },
+          highTint: { value: new Kr(1, 1, 1) }
         }
       });
       const bs2 = new ti(Math.max(1, Math.floor(size.x / (IS_MOBILE ? 4 : 2))), Math.max(1, Math.floor(size.y / (IS_MOBILE ? 4 : 2))));
@@ -17613,7 +17665,7 @@ void main() {
   var CAR_R = 1.1;
   var LAPS = 3;
   var SAVE_KEY = "dustline.save.v1";
-  var BUILD = "a7ce0df";
+  var BUILD = "06df306";
   var BUILD_NO = 8;
   window.__dlT = { boot: performance.now(), firstFrame: null, garage: null };
   var CREDIT_BASE = 400;
@@ -19748,6 +19800,14 @@ void main() {
         });
         car.lookParts = classify(car.group);
         applyLook(car.lookParts, { paint: paints[i], rim: "graphite", tint: 0, upg: {} });
+        if (this.weather === "night" || this.weather === "storm") {
+          for (const m of car.lookParts.body) {
+            m.emissive = m.emissive || new Kr();
+            m.emissive.setHex(this.weather === "night" ? 3753052 : 4864552);
+            m.emissiveIntensity = 0.7;
+            m.needsUpdate = true;
+          }
+        }
         car.tailMat = car.tailMat || null;
         const rival = new Rival(car, this.track, { name: names[i], difficulty: this.difficulty, lane: lanes[i], pace: 0 });
         rival.baseSkill = { ...rival.skill };
@@ -19824,6 +19884,11 @@ void main() {
       translateTree($2("hudMode").parentElement, this.lang);
       this.car.setSpec(spec);
       if (this.car.lookParts) applyLook(this.car.lookParts, this.tuneOf(spec.id));
+      const paintTune = this.tuneOf(spec.id);
+      setTimeout(() => {
+        if (!this.car || !this.car.lookParts || this.state === "garage") return;
+        applyLook(this.car.lookParts, paintTune);
+      }, 80);
       this.applyLightRig(this.car.group, this.tuneOf(spec.id), this.weather === "night");
       this.lap = 1;
       this.lapTimes = [];

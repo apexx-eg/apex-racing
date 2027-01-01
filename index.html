@@ -353,7 +353,7 @@ body.touch .touch-ui { display: block; }
     top: auto; bottom: calc(116px + env(safe-area-inset-bottom)); transform: none; width: auto; padding: 14px;
     /* the panel stops clear of the car strip, and a tall tab scrolls inside the panel instead
        of growing up over the whole screen */
-    max-height: calc(100% - 150px); overflow-y: auto; overscroll-behavior: contain;
+    max-height: min(34vh, calc(100% - 150px)); overflow-y: auto; overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
   .car-name { font-size: 20px; margin: 4px 0 6px; }
@@ -1274,6 +1274,6 @@ body.lang-ar .car-arrow.prev { left: max(10px, env(safe-area-inset-left)); right
   </div>
 </div>
 
-<script src="game.bundle.js?v=a7ce0df"></script>
+<script src="game.bundle.js?v=06df306"></script>
 </body>
 </html>
