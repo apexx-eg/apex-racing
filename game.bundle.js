@@ -10498,7 +10498,7 @@
   }
   function asphaltTexture() {
     return canvasTex(512, 512, (ctx, w, h2) => {
-      ctx.fillStyle = "#34373d";
+      ctx.fillStyle = "#5b6068";
       ctx.fillRect(0, 0, w, h2);
       for (let i = 0; i < 900; i++) {
         const g = 20 + Math.random() * 40;
@@ -10695,12 +10695,13 @@ uniform vec3 topColor;
 uniform vec3 horizonColor;
 uniform vec3 sunColor;
 uniform float sunPower;
+uniform float skyPower;
 void main() {
   vec3 dir = normalize(vWorld);
   float up = clamp(dir.y, 0.0, 1.0);
   // a wide, visible falloff from the horizon colour to the zenith colour, plus a hot band
   // sitting on the horizon so the sky reads as depth rather than a flat field of colour
-  float t = pow(up, 0.32);
+  float t = pow(up, skyPower);
   vec3 col = mix(horizonColor, topColor, t);
   col += horizonColor * pow(1.0 - up, 6.0) * 0.35;
   float sd = max(dot(dir, normalize(sunDir)), 0.0);
@@ -10879,6 +10880,18 @@ void main() {
       let fogFar = base.fogFar != null ? base.fogFar : 1500;
       let hemi = 0.62;
       let envInt = 0.95;
+      if (id === "day") {
+        sun = 4.1;
+        sunColor = 16774370;
+        top = 2779848;
+        horizon = 13623538;
+        fogNear = 320;
+        fogFar = 1900;
+        hemi = 1.5;
+        envInt = 1.2;
+        this.sunDir.set(-0.45, 0.62, 0.64).normalize();
+        this.sun.position.copy(this.sunDir).multiplyScalar(160);
+      }
       if (id === "night") {
         sun = 0.45;
         sunColor = 10467046;
@@ -10935,6 +10948,7 @@ void main() {
       this.skyMat.uniforms.topColor.value.copy(this.zenith);
       this.skyMat.uniforms.horizonColor.value.copy(this.horizon);
       this.skyMat.uniforms.sunColor.value.copy(this.sunColor);
+      this.skyMat.uniforms.skyPower.value = id === "sunset" ? 0.34 : id === "night" ? 0.7 : 0.52;
       if (this.scene.fog) {
         this.scene.fog.color.copy(this.horizon).multiplyScalar(id === "night" ? 1 : 0.95);
         this.scene.fog.near = fogNear;
@@ -10952,7 +10966,7 @@ void main() {
       }
       this.fillSun.intensity = id === "night" ? 0.35 : 0.9;
       if (this.roadMat) {
-        const e = id === "night" ? 0.06 : id === "sunset" ? 0.2 : 0.12;
+        const e = id === "night" ? 0.12 : id === "sunset" ? 0.42 : 0.3;
         this.roadMat.emissive = this.roadMat.emissive || new Kr();
         this.roadMat.emissive.setHex(id === "sunset" ? 3811868 : 2237996);
         this.roadMat.emissiveIntensity = e * 3;
@@ -10966,7 +10980,7 @@ void main() {
         const wet = id === "rain";
         this.roadMat.roughness = wet ? 0.34 : 0.92;
         this.roadMat.metalness = wet ? 0.22 : 0.02;
-        this.roadMat.color.setHex(wet ? 9082790 : 16777215);
+        this.roadMat.color.setHex(wet ? 12174546 : 15922681);
         this.roadMat.envMapIntensity = wet ? 1.35 : id === "night" ? 0.55 : 0.95;
         this.roadMat.needsUpdate = true;
       }
@@ -11079,7 +11093,7 @@ void main() {
       const mat2 = new rc({ map: tex, transparent: true, depthWrite: false, depthTest: false, blending: _ });
       this.sunSprite = new vc(mat2);
       this.sunSprite.scale.setScalar(320);
-      this.sunSprite.renderOrder = -1;
+      this.sunSprite.renderOrder = 8;
       this.scene.add(this.sunSprite);
     }
     placeSunSprite(visible, size) {
@@ -11098,6 +11112,7 @@ void main() {
         depthWrite: false,
         uniforms: {
           sunDir: { value: this.sunDir },
+          skyPower: { value: 0.55 },
           topColor: { value: this.zenith },
           horizonColor: { value: this.horizon },
           sunColor: { value: this.sunColor },
@@ -17557,7 +17572,7 @@ void main() {
   var CAR_R = 1.1;
   var LAPS = 3;
   var SAVE_KEY = "dustline.save.v1";
-  var BUILD = "6658a59";
+  var BUILD = "bd9d77c";
   var BUILD_NO = 8;
   window.__dlT = { boot: performance.now(), firstFrame: null, garage: null };
   var CREDIT_BASE = 400;
