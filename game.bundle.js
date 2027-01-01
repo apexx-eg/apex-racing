@@ -15687,7 +15687,9 @@ void main() {
         if (base.color != null) m.color.setHex(base.color);
       } else m.color.setHex(paint.hex);
       m.envMapIntensity = 0.42;
-      if (m.roughness != null && m.roughness < 0.35) m.roughness = 0.35;
+      if (m.metalness != null && m.metalness > 0.45) m.metalness = 0.45;
+      if (m.roughness != null && m.roughness < 0.42) m.roughness = 0.42;
+      if (m.clearcoatRoughness != null && m.clearcoatRoughness < 0.25) m.clearcoatRoughness = 0.25;
       m.needsUpdate = true;
     }
     for (const m of parts.rim) {
@@ -17379,7 +17381,7 @@ void main() {
   var CAR_R = 1.1;
   var LAPS = 3;
   var SAVE_KEY = "dustline.save.v1";
-  var BUILD = "595ff0f";
+  var BUILD = "035ff1a";
   var BUILD_NO = 8;
   window.__dlT = { boot: performance.now(), firstFrame: null, garage: null };
   var CREDIT_BASE = 400;

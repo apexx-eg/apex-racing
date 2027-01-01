@@ -940,9 +940,9 @@ body.lang-ar .dr-name, body.lang-ar .dr-sub, body.lang-ar .confirm-car { directi
 .gl-box p { margin: 0 0 18px; font-size: 12.5px; line-height: 1.7; color: #9fb2c9; }
 .gl-why { margin-top: 14px; font-size: 10px; color: #5c6d86; letter-spacing: 0.08em; }
 
-/* in the Arabic interface the strip of the list runs right to left, so next sits on the left */
-body.lang-ar .car-arrow.next { right: auto; left: max(10px, env(safe-area-inset-left)); }
-body.lang-ar .car-arrow.prev { left: auto; right: max(10px, env(safe-area-inset-right)); }
+/* left is previous and right is next, in both languages: he asked for it plainly */
+body.lang-ar .car-arrow.next { right: max(10px, env(safe-area-inset-right)); left: auto; }
+body.lang-ar .car-arrow.prev { left: max(10px, env(safe-area-inset-left)); right: auto; }
 
 /* the garage has no driving pads: they only exist while a race is running */
 .garage ~ .touch-ui, body.in-garage #touch { display: none; }
@@ -1239,6 +1239,6 @@ body.lang-ar .car-arrow.prev { left: auto; right: max(10px, env(safe-area-inset-
   </div>
 </div>
 
-<script src="game.bundle.js?v=595ff0f"></script>
+<script src="game.bundle.js?v=035ff1a"></script>
 </body>
 </html>
