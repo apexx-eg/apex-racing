@@ -10856,6 +10856,28 @@ void main() {
         fogFar = 300;
         hemi = 0.55;
         envInt = 0.6;
+      } else if (id === "sunset") {
+        sun = 2.9;
+        sunColor = 16756851;
+        top = 3352156;
+        horizon = 16751189;
+        fogNear = 140;
+        fogFar = 1150;
+        hemi = 0.5;
+        envInt = 0.9;
+        this.sunDir.set(-0.9, 0.16, 0.45).normalize();
+        this.sun.position.copy(this.sunDir).multiplyScalar(160);
+      } else if (id === "cloudy") {
+        sun = 1.45;
+        sunColor = 14673647;
+        top = 7175308;
+        horizon = 11450820;
+        fogNear = 130;
+        fogFar = 950;
+        hemi = 0.8;
+        envInt = 0.85;
+        this.sunDir.set(-0.45, 0.42, 0.79).normalize();
+        this.sun.position.copy(this.sunDir).multiplyScalar(160);
       }
       this.horizon.set(horizon).multiplyScalar(id === "day" ? 0.9 : 1);
       this.zenith.set(top);
@@ -16985,6 +17007,11 @@ void main() {
     "Racing pays for everything here: a finish pays, a win pays more, a new record pays again.": "\u0643\u0644 \u062D\u0627\u062C\u0629 \u0647\u0646\u0627 \u0628\u0641\u0644\u0648\u0633 \u0627\u0644\u0633\u0628\u0627\u0642\u0627\u062A: \u0627\u0644\u062E\u0644\u0627\u0635 \u0628\u064A\u062F\u0641\u0639\u060C \u0648\u0627\u0644\u0641\u0648\u0632 \u0628\u064A\u062F\u0641\u0639 \u0623\u0643\u062A\u0631\u060C \u0648\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0642\u064A\u0627\u0633\u064A \u0628\u064A\u062F\u0641\u0639 \u062A\u0627\u0646\u064A.",
     "XP": "\u062E\u0628\u0631\u0629",
     "NOS": "\u0646\u064A\u062A\u0631\u0648",
+    "DAY": "\u0646\u0647\u0627\u0631",
+    "SUNSET": "\u063A\u0631\u0648\u0628",
+    "CLOUDY": "\u063A\u064A\u0648\u0645",
+    "NIGHT": "\u0644\u064A\u0644",
+    "SANDSTORM": "\u0639\u0627\u0635\u0641\u0629 \u062A\u0631\u0627\u0628",
     // ---- garage and tabs
     "GARAGE": "\u0627\u0644\u062C\u0631\u0627\u062C",
     "CUSTOMIZE": "\u062A\u0639\u062F\u064A\u0644",
@@ -17383,7 +17410,7 @@ void main() {
   var CAR_R = 1.1;
   var LAPS = 3;
   var SAVE_KEY = "dustline.save.v1";
-  var BUILD = "66f9424";
+  var BUILD = "2370533";
   var BUILD_NO = 8;
   window.__dlT = { boot: performance.now(), firstFrame: null, garage: null };
   var CREDIT_BASE = 400;
@@ -17452,7 +17479,7 @@ void main() {
     }
     if (s.maps.circuit.best == null && typeof s.bestLap === "number") s.maps.circuit.best = s.bestLap;
     if (!MAPS.some((m) => m.id === s.map)) s.map = MAPS[0].id;
-    if (!["day", "night", "storm"].includes(s.weather)) s.weather = "day";
+    if (!["day", "sunset", "cloudy", "night", "storm"].includes(s.weather)) s.weather = "day";
     if (typeof s.carScroll !== "number" || !isFinite(s.carScroll)) s.carScroll = 0;
     if (!s.ghosts || typeof s.ghosts !== "object") s.ghosts = {};
     for (const id of Object.keys(s.ghosts)) {
@@ -18478,7 +18505,7 @@ void main() {
     }
     // day, night and sandstorm share one map: only light, fog and the headlights change
     setWeather(id) {
-      if (!["day", "night", "storm"].includes(id)) return false;
+      if (!["day", "sunset", "cloudy", "night", "storm"].includes(id)) return false;
       this.weather = id;
       this.save.weather = id;
       this.persist();
@@ -19371,7 +19398,7 @@ void main() {
       }
       const wr2 = $2("weatherRow");
       if (wr2) {
-        const list2 = [["day", "DAY"], ["night", "NIGHT"], ["storm", "SANDSTORM"]];
+        const list2 = [["day", "DAY"], ["sunset", "SUNSET"], ["cloudy", "CLOUDY"], ["night", "NIGHT"], ["storm", "SANDSTORM"]];
         wr2.innerHTML = list2.map(([id, label]) => `<button class="weather-btn ${id === this.weather ? "active" : ""}" data-weather="${id}">${label}</button>`).join("");
         for (const b of wr2.querySelectorAll(".weather-btn")) b.onclick = () => this.setWeather(b.dataset.weather);
       }
