@@ -10698,6 +10698,7 @@ uniform vec3 horizonColor;
 uniform vec3 sunColor;
 uniform float sunPower;
 uniform float skyPower;
+uniform float sunDisc;
 void main() {
   // vWorld is a point on a 2400 m sphere that sits over the car, so normalizing it
   // measures the angle from the world origin, not from the eye. That skew was why
@@ -10715,10 +10716,10 @@ void main() {
   // a wide halo and a hard little disc, so the sun is something he can see.
   // the disc is drawn AFTER the horizon haze: drawn before it, the haze mix
   // sat at ~0.46 right above the horizon and ate most of the disc's brightness
-  col += sunColor * pow(sd, 90.0) * 1.2;
+  col += sunColor * pow(sd, 90.0) * 1.2 * sunDisc;
   col = mix(col, horizonColor * 1.04, pow(1.0 - up, 7.0) * 0.7);
-  col += sunColor * pow(sd, 120.0) * 0.8;
-  float disc = smoothstep(0.9976, 0.9984, sd);
+  col += sunColor * pow(sd, 120.0) * 0.8 * sunDisc;
+  float disc = smoothstep(0.9976, 0.9984, sd) * sunDisc;
   col = mix(col, vec3(1.0, 0.985, 0.94), disc);
   if (dir.y < 0.0) col = mix(horizonColor * 0.92, horizonColor * 0.55, clamp(-dir.y * 2.0, 0.0, 1.0));
   gl_FragColor = vec4(col, 1.0);
@@ -10905,10 +10906,10 @@ void main() {
         this.sun.position.copy(this.sunDir).multiplyScalar(160);
       }
       if (id === "night") {
-        sun = 0.45;
+        sun = 0.95;
         sunColor = 10467046;
-        top = 263951;
-        horizon = 726308;
+        top = 726310;
+        horizon = 1714498;
         fogNear = 80;
         fogFar = 760;
         hemi = 0.62;
@@ -10983,6 +10984,7 @@ void main() {
         this.roadMat.emissive.setHex(id === "sunset" ? 3811868 : 2237996);
         this.roadMat.emissiveIntensity = e * 3;
       }
+      if (this.skyMat) this.skyMat.uniforms.sunDisc.value = id === "day" || id === "sunset" ? 1 : 0;
       if (this.hemi) this.hemi.intensity = hemi;
       this.scene.environmentIntensity = envInt;
       this.setHeadlights(id === "night" || id === "storm");
@@ -11146,7 +11148,8 @@ void main() {
           topColor: { value: this.zenith },
           horizonColor: { value: this.horizon },
           sunColor: { value: this.sunColor },
-          sunPower: { value: 900 }
+          sunPower: { value: 900 },
+          sunDisc: { value: 1 }
         }
       });
       this.sky = new Xs(geo, this.skyMat);
@@ -11474,18 +11477,18 @@ void main() {
         const crowdMat = new sd({ map: crowd, roughness: 0.9, metalness: 0 });
         for (const sign of [1]) {
           const base = new Ui(
-            sm.position.x + sm.right.x * (WALL_OFFSET + 9) * sign,
+            sm.position.x + sm.right.x * (WALL_OFFSET + 17) * sign,
             0,
-            sm.position.z + sm.right.z * (WALL_OFFSET + 9) * sign
+            sm.position.z + sm.right.z * (WALL_OFFSET + 17) * sign
           );
           const g2 = new Wl();
           for (let row = 0; row < 5; row++) {
-            const step = new Xs(new qs(34, 0.9, 1.5), standMat);
+            const step = new Xs(new qs(24, 0.9, 1.5), standMat);
             step.position.set(0, 0.45 + row * 0.9, -row * 1.5);
             step.castShadow = true;
             step.receiveShadow = true;
             g2.add(step);
-            const people = new Xs(new ma(34, 1.4), crowdMat);
+            const people = new Xs(new ma(24, 1.4), crowdMat);
             people.position.set(0, 0.9 + row * 0.9, -row * 1.5 + 0.76);
             people.rotation.x = -0.18;
             g2.add(people);
@@ -17610,7 +17613,7 @@ void main() {
   var CAR_R = 1.1;
   var LAPS = 3;
   var SAVE_KEY = "dustline.save.v1";
-  var BUILD = "77fedcb";
+  var BUILD = "a7ce0df";
   var BUILD_NO = 8;
   window.__dlT = { boot: performance.now(), firstFrame: null, garage: null };
   var CREDIT_BASE = 400;
