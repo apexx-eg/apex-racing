@@ -10739,9 +10739,10 @@ void main() {
   // clouds: the reference sky is full of them, and a bare gradient is the single biggest
   // reason a sky reads as "game" instead of "place"
   if (cloudAmt > 0.001 && dir.y > 0.0) {
-    vec2 cp = dir.xz / max(dir.y + 0.10, 0.10) * 0.55;
+    vec2 cp = dir.xz / max(dir.y + 0.10, 0.10) * 0.34;
     float n = fbm(cp * 1.0) * 0.65 + fbm(cp * 2.7 + 11.0) * 0.35;
-    float cover = smoothstep(0.52 - cloudAmt * 0.22, 0.86, n);
+    // hard-edged, big shapes: at 390 px a soft noise field just looks like haze
+    float cover = smoothstep(0.40 - cloudAmt * 0.18, 0.56 - cloudAmt * 0.06, n);
     cover *= smoothstep(0.0, 0.16, dir.y);
     // a lit edge where the sun is behind the cloud
     float lit = pow(sd, 6.0) * 0.55;
@@ -17757,7 +17758,7 @@ void main() {
   var CAR_R = 1.1;
   var LAPS = 3;
   var SAVE_KEY = "dustline.save.v1";
-  var BUILD = "b9ab836";
+  var BUILD = "feadbbd";
   var BUILD_NO = 8;
   window.__dlT = { boot: performance.now(), firstFrame: null, garage: null };
   var CREDIT_BASE = 400;
